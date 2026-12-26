@@ -30,7 +30,7 @@
     }
     ctx.globalAlpha = 1;
     if (parts.length) raf = requestAnimationFrame(frame);
-    else { raf = 0; ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+    else { raf = 0; ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); cv.hidden = true; }      // an empty full-screen layer costs a phone on every frame: it is only there while it has something to show
   }
 
   fx.init = function () {
@@ -49,7 +49,7 @@
       const a = angle + (Math.random() - 0.5) * spread, sp = speed * (0.35 + Math.random() * 0.95);
       parts.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, g: o.gravity == null ? 0.2 : o.gravity, r: 3 + Math.random() * 4.5, rot: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.45, c: pal[i % pal.length], life: 0, ttl: 46 + Math.random() * 46, shape: i % 3 });
     }
-    if (!raf) { fit(); raf = requestAnimationFrame(frame); }
+    if (!raf) { cv.hidden = false; fit(); raf = requestAnimationFrame(frame); }
   };
   fx.burstAt = function (el, n, o) {
     if (!el || !el.getBoundingClientRect) return;
@@ -73,11 +73,19 @@
     setTimeout(() => tag.remove(), 1100);
   };
 
-  /* count(el, value, {fmt, dur}) : numbers roll to their new value */
+  /* count(el, value, {fmt, dur}) : numbers roll to their new value.
+     While the loading screen is up nothing rolls (nobody would see it): the numbers wait and roll as the page appears (flush). */
+  const waiting = new Map();
+  const loading = () => { const d = document.documentElement; return d.getAttribute('data-boot') === 'run' && !d.classList.contains('boot-leaving'); };
   fx.count = function (el, to, o) {
     if (!el) return;
     o = o || {};
     const fmt = o.fmt || (v => String(Math.round(v)));
+    if (loading() && !U.reduced()) {
+      waiting.set(el, [to, o]);
+      if (typeof el._to !== 'number') el.textContent = fmt(0);
+      return;
+    }
     const from = typeof el._to === 'number' ? el._to : 0;
     el._to = to;
     cancelAnimationFrame(el._raf);
@@ -85,11 +93,16 @@
     const t0 = performance.now(), dur = o.dur || 900;
     el.textContent = fmt(from);
     const step = now => {
-      const k = Math.min(1, (now - t0) / dur);
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));      // a frame can carry a time from before the count began: never below zero
       el.textContent = fmt(from + (to - from) * U.easeOut(k));
       if (k < 1) el._raf = requestAnimationFrame(step);
     };
     el._raf = requestAnimationFrame(step);
+  };
+  fx.flush = function () {
+    const list = Array.from(waiting);
+    waiting.clear();
+    list.forEach(function (w) { fx.count(w[0], w[1][0], w[1][1]); });
   };
 
   fx.toast = function (msg, kind) {

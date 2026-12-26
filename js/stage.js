@@ -29,10 +29,18 @@
   try { glPref = localStorage.getItem('mlj:gl') !== 'off'; viewPref = localStorage.getItem('mlj:pathview') === 'flat' ? 'flat' : '3d'; } catch (e) { /* fine */ }
   const glCan = () => !failed && !!(J.terrain && typeof J.terrain.supported === 'function' && J.terrain.supported());
   const glOn = () => glCan() && glPref;
+  /* A device that still cannot keep up after the land is drawn with fewer pixels gets plain glass: the blur behind the
+     panels is the next most costly thing on the page. It is kept for a week (js/boot.js reads it), so the next visit starts smooth. */
+  function strained(q) {
+    if (q < 2) return;
+    document.documentElement.classList.add('lite');
+    try { localStorage.setItem('mlj:lite', String(Date.now())); } catch (e) { /* fine */ }
+  }
   function make(canvas, mode) {
     try {
       const inst = J.terrain.create(canvas, { mode: mode, stops: N });
       if (!inst) return null;
+      inst.onQuality = strained;
       call(inst, 'setSideStops', sideSpec);
       call(inst, 'setMotion', !U.reduced());
       return inst;
@@ -42,7 +50,7 @@
   /* ============================== the hero backdrop ============================== */
   const hero = (function () {
     let inst = null, el = null, canvas = null, youTag = null, goalTag = null, scrollP = 0, introK = 0;
-    let keep = [], frames = 0;
+    let keep = [], frames = 0, geo = null;                 // geo: the sizes place() needs, read with the keep-out boxes and not on every frame
     /* the places a label must never cover: the words, the task card, the flight data */
     function keepOut() {
       const base = el.getBoundingClientRect();
@@ -51,6 +59,7 @@
         return r.width && r.height ? { l: r.left - base.left - 12, r: r.right - base.left + 12, t: r.top - base.top - 10, b: r.bottom - base.top + 10 } : null;
       }).filter(Boolean);
       [youTag, goalTag].forEach(function (t) { const b = t.firstElementChild && t.querySelector('.h-box'); t._w = b ? b.offsetWidth : 160; t._h = b ? b.offsetHeight : 27; });
+      geo = { w: el.clientWidth, h: el.clientHeight, cx: canvas.offsetLeft, cy: canvas.offsetTop, ch: canvas.clientHeight };
       insets(base);
     }
     /* tell the land which part of its canvas is covered by words, so the marker and the goal stay in the clear part */
@@ -73,12 +82,12 @@
       call(inst, 'setInsets', { left: left, bottom: bottom, top: 0, right: 0 });
     }
     function place(tag, p, taken) {
-      const W = el.clientWidth, x = p ? p.x + canvas.offsetLeft : 0, y = p ? p.y + canvas.offsetTop : 0;
+      const W = geo.w, x = p ? p.x + geo.cx : 0, y = p ? p.y + geo.cy : 0;
       const w = tag._w || 160, h = tag._h || 27;
       /* the label stands 38px above its point. Close to the page header it comes down its pin instead of going out: the land moves a little (a phone's tilt nods the camera) */
       const rise = Math.round(U.clamp(y - h - 71.5, 14, 38) * 2) / 2;
       const box = { l: x - w / 2, r: x + w / 2, t: y - rise - h, b: y + 4 };
-      let ok = !!p && p.visible !== false && box.l > 8 && box.r < W - 8 && box.t > 70 && y < Math.min(el.clientHeight, canvas.offsetTop + canvas.clientHeight) - 10;
+      let ok = !!p && p.visible !== false && box.l > 8 && box.r < W - 8 && box.t > 70 && y < Math.min(geo.h, geo.cy + geo.ch) - 10;
       const hit = r => box.l < r.r && box.r > r.l && box.t < r.b && box.b > r.t;
       if (ok) ok = !keep.some(hit) && !(taken && hit(taken));
       tag.classList.toggle('on', ok);
@@ -91,7 +100,7 @@
     function tags() {
       if (!inst) return;
       const now = performance.now();
-      if (now - frames > 400) { frames = now; keepOut(); }             // by the clock, not by frame count: a slow device still gets a fresh layout
+      if (!geo || now - frames > 400) { frames = now; keepOut(); }             // by the clock, not by frame count: a slow device still gets a fresh layout
       const mine = place(youTag, call(inst, 'projectYou'));
       place(goalTag, call(inst, 'projectGoal') || call(inst, 'project', 1, 0), mine);          // the goal label gives way to yours
     }
@@ -124,12 +133,12 @@
       call(inst, 'setStates', statesOf(m));
       call(inst, 'setProgress', progressT(m));
     }
-    /* the camera starts high and settles into the valley (after the start-up screen) */
+    /* the camera starts high and settles into the valley (as the loading screen clears) */
     function intro() {
       if (!inst || U.reduced()) return;
       const t0 = performance.now(), dur = 2400;
       (function step(now) {
-        const k = Math.min(1, (now - t0) / dur);
+        const k = Math.max(0, Math.min(1, (now - t0) / dur));
         introK = 1 - U.easeInOut(k);
         crane();
         if (k < 1) requestAnimationFrame(step);
@@ -556,24 +565,30 @@
   const path = J.path = {};
   let pickFn = null, model = null, sel = null, mode = 'flat';
 
-  function apply() {
-    const want = glOn() && viewPref === '3d' ? '3d' : 'flat';
-    if (want === '3d' && !stage.get() && !stage.mount(pickFn)) { mode = 'flat'; } else mode = want;
+  /* show the view the page is in (nothing is built here) */
+  function show() {
     U.$('#stage3d').hidden = mode !== '3d';
     U.$('#map-stage').hidden = mode === '3d';
     const seg = U.$('#path-view');
     seg.hidden = !glOn();
     U.$$('#path-view button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.path === mode)));
+  }
+  function apply() {
+    const want = glOn() && viewPref === '3d' ? '3d' : 'flat';
+    if (want === '3d' && !stage.get() && !stage.mount(pickFn)) { mode = 'flat'; } else mode = want;
+    show();
     if (model) path.update(model, sel);
   }
 
   path.glCan = glCan;
   path.glOn = glOn;
   path.mode = () => mode;
+  /* The path starts in three steps, so the page can start in steps too (js/app.js):
+     init: everything light. The page is whole after it, only without its 3D land.
+     mountHero: the land behind the top of the page.   open: the model view of the path. */
   path.init = function (pick) {
     pickFn = pick;
     J.map.init(pick);
-    hero.mount();
     U.$('#path-view').addEventListener('click', function (e) {
       const b = e.target.closest('button[data-path]');
       if (!b || b.dataset.path === mode) return;
@@ -582,8 +597,13 @@
       apply();
       J.fx.sound('soft');
     });
-    apply();
+    mode = glOn() && viewPref === '3d' ? '3d' : 'flat';       // the view the page will be in, so the flat map is not drawn first only to be swapped
+    show();
   };
+  path.mountHero = function () { hero.mount(); if (model) hero.update(model); };
+  path.open = function () { apply(); };
+  /* kept when the 3D views that are on have drawn their first picture (the loading screen waits for it, up to a limit) */
+  path.ready = function () { return Promise.all([hero.get(), stage.get()].filter(Boolean).map(v => v.ready).filter(Boolean)); };
   path.update = function (m, selId) {
     model = m; sel = selId;
     hero.update(m);
@@ -618,7 +638,7 @@
   };
   path.refreshTheme = function () { call(hero.get(), 'refreshTheme'); call(stage.get(), 'refreshTheme'); };
   path.setMotion = function (on) { call(hero.get(), 'setMotion', !!on); call(stage.get(), 'setMotion', !!on); };
-  path.intro = function () { hero.intro(); };
+  path.intro = function () { call(hero.get(), 'steady'); call(stage.get(), 'steady'); hero.intro(); };
   /* a phone's tilt moves the hero camera (see tilt, above). tiltState: 'on', 'off', 'quiet' (no tilt numbers arrive here) or 'blocked' (the person said no) */
   path.tiltCan = function () { return tilt.can() && !!hero.get(); };
   path.tiltState = function () { return tilt.state(); };

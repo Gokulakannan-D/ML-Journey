@@ -252,6 +252,7 @@
       dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
       U.$('#btn-search').addEventListener('click', open);
       document.addEventListener('keydown', function (e) {
+        if (document.documentElement.getAttribute('data-boot') === 'run') return;      // the loading screen is up: no window may open over it
         const typing = e.target.closest && e.target.closest('input, textarea, select, [contenteditable]');
         if ((e.ctrlKey || e.metaKey) && (e.key === 'k' || e.key === 'K')) { e.preventDefault(); open(); return; }
         if (typing || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
@@ -309,51 +310,87 @@
     J.host.use('dictation').then(function (ns) { if (ns) { J.caps.dictation = ns; J.mic.init(ns); } });
   }
 
-  /* ---------- start ---------- */
+  /* ---------- start ----------
+     The page starts in four steps. Behind the loading screen the browser may draw between them, so the loading screen
+     keeps moving. After step 1 the page is whole and working, only without its 3D land. The two heavy steps (the land
+     behind the top of the page, then the model view of the path) follow, one at a time. */
   function start(saved) {
+    try { performance.mark('mlj:start'); } catch (e) { /* fine */ }
     if (saved && typeof saved === 'object') {
       ['sel', 'deck', 'mode', 'planView'].forEach(k => { if (typeof saved[k] === 'string') ui[k] = saved[k]; });
       if (Number.isFinite(saved.card)) ui.card = saved.card;
       if (saved.drafts && typeof saved.drafts === 'object') ui.drafts = saved.drafts;
     }
-    part('icons', () => U.fillIcons(document));
-    part('fx', () => J.fx.init());
-    part('tools', initTools);
-    part('nav', initNav);
-    part('search', () => palette.init());
-    part('today', () => J.today.init());
-    part('panel', () => J.panel.init());
-    part('log', () => J.log.init());
-    part('cards', () => J.cards.init());
-    part('deck', () => J.deck.init());
-    part('curve', () => J.curve.init());
-    part('path', () => J.path.init(function (id, el) {
-      ui.sel = id;
-      app.touch();
-      render();
-      J.fx.sound('soft');
-      J.panel.open(el);
-    }));
-    J.store.on(schedule);
-    J.store.init();
-    render();
-    app.touch();
-    part('caps', lightUp);
-    /* opened from an app shortcut (press and hold the app icon on a phone): ?do=log or ?do=session */
-    part('shortcut', function () {
-      const want = new URLSearchParams(location.search).get('do');
-      if (!want) return;
-      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine */ }
-      if (want === 'log') setTimeout(function () { J.log.open(U.today()); }, 500);
-      else if (want === 'session') setTimeout(function () { if (J.deck.timerOn()) J.deck.openFocus(); else J.deck.toggleTimer(); }, 500);
-    });
-    part('ai', () => { if (J.aiui && typeof J.aiui.init === 'function') J.aiui.init(); });
-    /* a new day, or coming back to the tab: redraw so dates stay true */
-    setInterval(function () { if (model && model.today !== U.today()) render(); }, 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+    const steps = [
+      function () {
+        part('icons', () => U.fillIcons(document));
+        part('fx', () => J.fx.init());
+        part('tools', initTools);
+        part('nav', initNav);
+        part('search', () => palette.init());
+        part('today', () => J.today.init());
+        part('panel', () => J.panel.init());
+        part('log', () => J.log.init());
+        part('cards', () => J.cards.init());
+        part('deck', () => J.deck.init());
+        part('curve', () => J.curve.init());
+        part('path', () => J.path.init(function (id, el) {
+          ui.sel = id;
+          app.touch();
+          render();
+          J.fx.sound('soft');
+          J.panel.open(el);
+        }));
+        J.store.on(schedule);
+        J.store.init();
+        render();
+        app.touch();
+        part('caps', lightUp);
+        /* opened from an app shortcut (press and hold the app icon on a phone): ?do=log or ?do=session */
+        part('shortcut', function () {
+          const want = new URLSearchParams(location.search).get('do');
+          if (!want) return;
+          try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) { /* fine */ }
+          const go = want === 'log' ? function () { J.log.open(U.today()); }
+            : want === 'session' ? function () { if (J.deck.timerOn()) J.deck.openFocus(); else J.deck.toggleTimer(); } : null;
+          if (!go) return;
+          /* once the loading screen has gone: a dialog opened before that would sit on top of it */
+          if (document.documentElement.getAttribute('data-boot') === 'run') document.addEventListener('mlj:shown', function () { setTimeout(go, 350); }, { once: true });
+          else setTimeout(go, 500);
+        });
+        part('ai', () => { if (J.aiui && typeof J.aiui.init === 'function') J.aiui.init(); });
+        /* a new day, or coming back to the tab: redraw so dates stay true */
+        setInterval(function () { if (model && model.today !== U.today()) render(); }, 60000);
+        document.addEventListener('visibilitychange', function () { if (!document.hidden) render(); });
+      },
+      function () { part('land', () => J.path.mountHero()); },
+      function () { part('stage', () => J.path.open()); },
+      function () {
+        /* the page has drawn itself: the loading screen may go (js/motion.js decides when) */
+        app.started = true;
+        try { performance.mark('mlj:started'); document.dispatchEvent(new Event('mlj:started')); } catch (e) { /* fine */ }
+      }
+    ];
+    const run = function (fn) { try { fn(); } catch (e) { console.error(e); } };
+    if (!(J.boot && J.boot.state() === 'run') || document.hidden) { steps.forEach(run); return; }      // nobody is watching a loading screen: all in one go
+    let i = 0;
+    (function next() { run(steps[i++]); if (i < steps.length) setTimeout(next, 0); })();
   }
 
   const hot = J.host && J.host.hot;
-  if (hot && hot.ready) hot.ready(start);
-  else start((hot && hot.data) || {});
+  const begin = function () { if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {}); };
+  /* Starting up keeps the browser busy for a moment (the 3D land is built here). So the loading screen is put on the
+     screen first: the page starts once the browser says its first picture is out, or a moment later at the latest.
+     From then on the loading screen moves by itself. */
+  if (J.boot && J.boot.state() === 'run' && !document.hidden) {
+    let begun = false, out = false, sees = false;
+    const go = function () { if (!begun) { begun = true; begin(); } };
+    try { out = performance.getEntriesByType('paint').length > 0; sees = PerformanceObserver.supportedEntryTypes.indexOf('paint') >= 0; } catch (e) { /* no paint timing in this browser */ }
+    if (out) go();
+    else {
+      if (sees) { try { new PerformanceObserver(function (list, po) { po.disconnect(); go(); }).observe({ type: 'paint', buffered: true }); } catch (e) { sees = false; } }
+      if (!sees && typeof requestAnimationFrame === 'function') requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(go, 0); }); });
+      setTimeout(go, 450);                                  // a page that is not being drawn never reports a picture
+    }
+  } else begin();
 })();

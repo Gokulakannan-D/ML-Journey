@@ -17,6 +17,9 @@
   const definitive = {};
   const chains = {};
   let db = null, timer = 0, cacheTimer = 0;
+  /* settled: the first look for your progress is over (found, not there, or failed). The loading screen waits for it, so the page appears with your numbers */
+  let settle = null;
+  const settled = new Promise(function (ok) { settle = ok; });
 
   function emit(what) { listeners.slice().forEach(fn => { try { fn(what); } catch (e) { console.error(e); } }); }
   function readLS(key) { try { const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
@@ -37,6 +40,7 @@
     meta.error = code || 'unavailable';
     meta.slow = false;
     clearTimeout(timer);
+    settle();
     emit('meta');
   }
 
@@ -52,7 +56,7 @@
         state[name] = next;
         if (!snap.metadata || snap.metadata.fromCache === false) definitive[name] = true;
         if (COLLS.every(c => definitive[c])) {
-          if (!meta.ready) { meta.ready = true; meta.slow = false; meta.stale = false; clearTimeout(timer); emit('meta'); }
+          if (!meta.ready) { meta.ready = true; meta.slow = false; meta.stale = false; clearTimeout(timer); settle(); emit('meta'); }
           saveCacheSoon();
         }
         emit(name);
@@ -91,10 +95,10 @@
   }
   function checkFile() {
     const tag = document.querySelector('meta[name="mlj:seed"]'), src = tag && tag.getAttribute('content');
-    if (!src || !/^https?:$/.test(location.protocol) || !/^[\w./-]+\.json$/.test(src) || typeof fetch !== 'function') return;
-    if (Date.now() - fileCheckedAt < 5 * 60000) return;
+    if (!src || !/^https?:$/.test(location.protocol) || !/^[\w./-]+\.json$/.test(src) || typeof fetch !== 'function') return Promise.resolve();
+    if (Date.now() - fileCheckedAt < 5 * 60000) return Promise.resolve();
     fileCheckedAt = Date.now();
-    fetch(src, { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(function (text) { if (text) mergeFile(text); })
+    return fetch(src, { cache: 'no-store' }).then(r => (r.ok ? r.text() : '')).then(function (text) { if (text) mergeFile(text); })
       .catch(function () { /* no file, or offline: what this browser has is shown */ });
   }
 
@@ -107,13 +111,13 @@
       if (!stamps || typeof stamps !== 'object' || Array.isArray(stamps)) stamps = {};
       meta.ready = true;
       emit('all');
-      checkFile();
+      checkFile().then(settle, settle);
       document.addEventListener('visibilitychange', function () { if (!document.hidden) checkFile(); });
       return;
     }
     meta.mode = 'cloud';
     const cached = readLS(CACHE_KEY);
-    if (cached) { adopt(cached); meta.stale = true; }
+    if (cached) { adopt(cached); meta.stale = true; settle(); }      // the last seen copy shows at once; the live one follows
     emit('all');
     /* loading is time-limited: after 10 s say so, but keep listening */
     timer = setTimeout(function () { if (!meta.ready && !meta.error) { meta.slow = true; emit('meta'); } }, 10000);
@@ -168,7 +172,7 @@
   }
 
   J.store = {
-    state, meta, init, canWrite,
+    state, meta, init, canWrite, settled,
     on: function (fn) { listeners.push(fn); },
 
     setTick: function (id, done) { return write('ticks', id, done ? { done: true, at: J.u.today() } : null); },

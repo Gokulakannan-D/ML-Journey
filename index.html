@@ -16,12 +16,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ML Journey">
-<script src="js/boot.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&display=swap" rel="stylesheet">
+<link rel="preload" as="style" id="font-css" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;family=Doto:wght@400..900&amp;display=swap">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&amp;family=JetBrains+Mono:wght@400..700&amp;family=Doto:wght@400..900&amp;display=swap"></noscript>
+<script src="js/boot.js"></script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/sections.css">
@@ -33,16 +32,25 @@
 <a class="skip" href="#today">Skip to today</a>
 <div class="scroll-line" aria-hidden="true"></div>
 
-<!-- the start-up screen: shown once a day, for about a second -->
-<div class="boot" id="boot" aria-hidden="true">
+<!-- the loading screen: up from the first picture until the page is ready (js/boot.js, css/motion.css) -->
+<div class="boot" id="boot">
   <div class="boot-in">
-    <p class="boot-title">ML Journey <i>flight deck</i></p>
-    <ul class="boot-lines">
-      <li><span>plan</span><b>ok</b></li>
-      <li><span>progress</span><b>ok</b></li>
-      <li><span>landscape</span><b>ok</b></li>
-    </ul>
-    <div class="boot-bar"><i></i></div>
+    <div class="boot-mark" aria-hidden="true">
+      <i class="lm-aura"></i>
+      <i class="lm-rim"><i class="lm-glow"></i></i>
+      <svg class="lm-route" viewBox="0 0 32 32"><path d="M9 9.5c7 0 3.5 6.5 7.5 6.5S16 22.5 23 22.5"></path></svg>
+      <i class="lm-lit"><i class="lm-lit-in"><svg viewBox="0 0 32 32"><path d="M9 9.5c7 0 3.5 6.5 7.5 6.5S16 22.5 23 22.5"></path></svg></i></i>
+      <i class="lm-from"></i>
+      <i class="lm-ring"></i><i class="lm-ring"></i>
+      <i class="lm-goal"></i>
+      <i class="lm-head"></i>
+    </div>
+    <p class="boot-name" aria-hidden="true">ML <i>Journey</i></p>
+    <div class="boot-foot">
+      <div class="boot-bar" aria-hidden="true"><i id="boot-fill"></i></div>
+      <p class="boot-line"><span id="boot-say" role="status">Loading</span><span id="boot-n" aria-hidden="true"></span></p>
+      <p class="boot-help" id="boot-help" hidden><button type="button" id="boot-again">Try again</button><button type="button" id="boot-open">Open anyway</button></p>
+    </div>
   </div>
 </div>
 
@@ -78,7 +86,7 @@
 
 <main>
   <!-- 1. TODAY -->
-  <section id="today" class="band today" aria-labelledby="today-h">
+  <section id="today" class="band today boot-wait" aria-labelledby="today-h">
     <div class="hero" id="hero">
       <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero-shade" aria-hidden="true"></div>
@@ -583,29 +591,29 @@
 <div class="toasts" id="toasts" aria-live="polite"></div>
 <div class="tip" id="tip" role="tooltip" hidden></div>
 <div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
-<canvas class="fx" id="fx" aria-hidden="true"></canvas>
+<canvas class="fx" id="fx" aria-hidden="true" hidden></canvas>
 
-<script src="js/host.js"></script>
-<script src="js/data.js"></script>
-<script src="js/util.js"></script>
-<script src="js/model.js"></script>
-<script src="js/store.js"></script>
-<script src="js/fx.js"></script>
-<script src="js/terrain.js"></script>
-<script src="js/map.js"></script>
-<script src="js/stage.js"></script>
-<script src="js/curve.js"></script>
-<script src="js/panel.js"></script>
-<script src="js/sections.js"></script>
-<script src="js/cards.js"></script>
-<script src="js/deck.js"></script>
-<script src="books/index.js"></script>
-<script src="js/book.js"></script>
-<script src="js/shelf.js"></script>
-<script src="js/ai.js"></script>
-<script src="js/ai-ui.js"></script>
-<script src="js/app.js"></script>
-<script src="js/motion.js"></script>
-<script src="js/pwa.js"></script>
+<script src="js/host.js" defer></script>
+<script src="js/data.js" defer></script>
+<script src="js/util.js" defer></script>
+<script src="js/model.js" defer></script>
+<script src="js/store.js" defer></script>
+<script src="js/fx.js" defer></script>
+<script src="js/terrain.js" defer></script>
+<script src="js/map.js" defer></script>
+<script src="js/stage.js" defer></script>
+<script src="js/curve.js" defer></script>
+<script src="js/panel.js" defer></script>
+<script src="js/sections.js" defer></script>
+<script src="js/cards.js" defer></script>
+<script src="js/deck.js" defer></script>
+<script src="books/index.js" defer></script>
+<script src="js/book.js" defer></script>
+<script src="js/shelf.js" defer></script>
+<script src="js/ai.js" defer></script>
+<script src="js/ai-ui.js" defer></script>
+<script src="js/app.js" defer></script>
+<script src="js/motion.js" defer></script>
+<script src="js/pwa.js" defer></script>
 </body>
 </html>

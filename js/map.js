@@ -249,7 +249,7 @@
     if (U.reduced() || document.hidden || dist < 0.5) { place(to); return; }
     const dur = U.clamp(dist * 2.4, 520, 2000), t0 = performance.now();
     const step = function (now) {
-      const k = Math.min(1, (now - t0) / dur);
+      const k = Math.max(0, Math.min(1, (now - t0) / dur));
       place(from + (to - from) * U.easeInOut(k));
       if (k < 1) anim = requestAnimationFrame(step);
     };

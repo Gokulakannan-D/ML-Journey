@@ -1,45 +1,310 @@
-/* Motion and light: the start-up screen, reveal on scroll, glows, smooth open and close.
+/* Motion and light: the loading screen, reveal on scroll, glows, smooth open and close.
    Everything here stops moving when Animations is switched off in Settings (end of file). */
 
-/* ---------- the start-up screen (once a day, about a second) ---------- */
+/* ---------- the loading screen ----------
+   Up from the first picture until the page is ready to use (js/boot.js shows it, js/motion.js lets it go).
+   It is the page's own mark coming alive: a light runs the route from the start to the goal, the route lights up
+   behind it, and the goal answers with a ring. Only transform and opacity move here, so the browser keeps it
+   smooth by itself while the page's scripts are busy starting up. Its words use the device's own fonts, so
+   nothing in it changes when the page's fonts arrive. */
 .boot { display: none; }
 html[data-boot="run"] .boot {
-  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--bg); color: var(--text);
-  animation: boot-safety 0s linear 5s forwards;      /* if scripts never run, it still goes away */
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; overflow: hidden;
+  background: radial-gradient(circle at 1px 1px, var(--dot) 1px, transparent 1.6px) 0 0 / 28px 28px, var(--bg);
+  color: var(--text); -webkit-user-select: none; user-select: none; cursor: progress; touch-action: none;
 }
 html[data-boot="run"] body { overflow: hidden; }
-.boot-in { display: grid; gap: 16px; width: min(320px, 78vw); }
-.boot-title { font: 800 15px/1 var(--font-display); font-stretch: 122%; letter-spacing: .08em; text-transform: uppercase; }
-.boot-title i { font: 500 10.5px/1 var(--font-mono); font-style: normal; letter-spacing: .16em; color: var(--accent-text); margin-left: 8px; }
-.boot-lines { display: grid; gap: 7px; font: 500 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
-.boot-lines li { display: flex; align-items: baseline; gap: 8px; opacity: 0; animation: boot-line .3s ease forwards; }
-.boot-lines li::after { content: ""; flex: 1; order: 1; border-bottom: 1px dotted var(--hair-2); transform: translateY(-3px); }
-.boot-lines li b { order: 2; font-weight: 600; color: var(--accent-text); opacity: 0; animation: boot-line .2s ease forwards; }
-.boot-lines li:nth-child(1) { animation-delay: .08s; } .boot-lines li:nth-child(1) b { animation-delay: .34s; }
-.boot-lines li:nth-child(2) { animation-delay: .3s; } .boot-lines li:nth-child(2) b { animation-delay: .58s; }
-.boot-lines li:nth-child(3) { animation-delay: .52s; } .boot-lines li:nth-child(3) b { animation-delay: .86s; }
-.boot-bar { height: 2px; border-radius: 2px; background: var(--well); overflow: hidden; }
-.boot-bar i { display: block; height: 100%; width: 100%; background: var(--accent); box-shadow: 0 0 12px var(--glow); transform-origin: 0 50%; transform: scaleX(0); animation: boot-bar 1.05s var(--ease) .05s forwards; }
-.boot.out { animation: boot-out .7s var(--out) forwards !important; pointer-events: none; }
-.boot.out .boot-in { animation: boot-in-out .45s ease forwards; }
-@keyframes boot-line { to { opacity: 1; } }
-@keyframes boot-bar { to { transform: scaleX(1); } }
-@keyframes boot-out { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
-@keyframes boot-in-out { to { opacity: 0; transform: translateY(-14px); } }
-@keyframes boot-safety { to { visibility: hidden; pointer-events: none; } }
+.boot-in { display: grid; justify-items: center; margin-top: -5vh; }
 
-/* the hero waits behind the start-up screen and makes its entrance as the screen lifts */
-html[data-boot="run"]:not(.boot-leaving) .today-main > *, html[data-boot="run"]:not(.boot-leaving) .hero-h .w,
-html[data-boot="run"]:not(.boot-leaving) .deck-grid > *, html[data-boot="run"]:not(.boot-leaving) .hero-foot,
-html[data-boot="run"]:not(.boot-leaving) .hero-canvas { animation-play-state: paused; }
+/* the mark: 1em is one unit of its 32 x 32 drawing, so one font-size sets its whole size */
+.boot-mark { position: relative; font-size: 4px; width: 32em; height: 32em; animation: boot-arrive .62s linear both; }
+.boot-mark > i, .boot-mark > svg { position: absolute; display: block; }
+.lm-aura {
+  left: 50%; top: 50%; width: 104em; height: 104em; margin: -52em; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--glow-soft), transparent 70%); animation: lm-breathe 2.6s ease-in-out infinite alternate;
+}
+/* the tile, with a light that travels round its edge */
+.lm-rim { inset: 1.5em; border-radius: 9em; overflow: hidden; background: var(--hair-2); box-shadow: var(--elev-1); }
+.lm-rim::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 150%; height: 150%; margin: -75% 0 0 -75%;
+  background: conic-gradient(from 0deg, transparent 0 60%, var(--accent-text) 86%, transparent 100%); animation: lm-spin 4.4s linear infinite;
+}
+.lm-rim::after {
+  content: ""; position: absolute; inset: 1px; border-radius: calc(9em - 1px);
+  background: linear-gradient(180deg, var(--sheen), transparent 42%), linear-gradient(var(--well), var(--well)), var(--bg);
+}
+.lm-glow {
+  position: absolute; z-index: 1; left: 21.5em; top: 21em; width: 30em; height: 30em; margin: -15em; border-radius: 50%; opacity: .32;
+  background: radial-gradient(closest-side, var(--glow), transparent 72%); animation: lm-glow 2.6s linear .34s infinite backwards;
+}
+/* the route: a quiet line, and the same line lit. The lit one sits in a window that slides along the diagonal */
+.lm-route { inset: 0; width: 100%; height: 100%; overflow: visible; }
+.lm-route path, .lm-lit-in path { fill: none; stroke-width: 2.4; stroke-linecap: round; }
+.lm-route path { stroke: var(--hair-2); }
+.lm-lit { left: 0; top: 0; width: 26em; height: 14em; overflow: hidden; transform-origin: 0 0; animation: lm-wipe 2.6s linear .34s infinite backwards; }
+.lm-lit-in { position: absolute; display: block; left: 0; top: 0; width: 32em; height: 32em; transform-origin: 0 0; animation: lm-wipe-in 2.6s linear .34s infinite backwards; }
+.lm-lit-in svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 0 1.3em var(--glow)); }
+.lm-lit-in path { stroke: var(--accent-text); }
+/* start, goal, the ring the goal sends out, and the light itself */
+.lm-from { left: 9em; top: 9.5em; width: 3.4em; height: 3.4em; margin: -1.7em; border-radius: 50%; background: var(--text-3); animation: lm-from 2.6s linear .34s infinite backwards; }
+.lm-goal { left: 23em; top: 22.5em; width: 5.6em; height: 5.6em; margin: -2.8em; border-radius: 50%; background: var(--accent); box-shadow: 0 0 2.6em var(--glow); animation: lm-goal 2.6s linear .34s infinite backwards; }
+.lm-ring { left: 23em; top: 22.5em; width: 6em; height: 6em; margin: -3em; border-radius: 50%; border: 1px solid var(--accent-text); opacity: 0; pointer-events: none; animation: lm-ring 2.6s linear .34s infinite backwards; }
+.lm-ring + .lm-ring { animation-delay: .52s; }
+.lm-head {
+  left: 0; top: 0; width: 4.4em; height: 4.4em; margin: -2.2em; border-radius: 50%; opacity: 0;
+  background: radial-gradient(circle, var(--b-core, #fff) 0 26%, var(--accent-text) 60%);
+  box-shadow: 0 0 2.2em .5em var(--glow), 0 0 .7em var(--accent-text);
+  animation: lm-head 2.6s linear .34s infinite backwards;
+}
+:root[data-theme="light"] .lm-head { --b-core: var(--accent-text); }
 
-/* ---------- reveal on scroll (classes are added by motion.js) ---------- */
-.rv { opacity: 0; transform: translateY(30px); transition: opacity .8s var(--out), transform .9s var(--out); transition-delay: calc(var(--rv, 0) * 90ms); }
+/* the name, the progress line and what is happening */
+.boot-name {
+  margin: 26px 0 0; font: 800 13px/1 "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  letter-spacing: .24em; text-indent: .24em; text-transform: uppercase; color: var(--text); animation: boot-foot .5s ease .1s both;
+}
+.boot-name i { font-style: normal; color: var(--accent-text); }
+.boot-foot { display: grid; justify-items: center; gap: 10px; width: 176px; margin-top: 18px; animation: boot-foot .5s ease .18s both; }
+.boot-bar { position: relative; width: 100%; height: 2px; border-radius: 2px; background: var(--well); overflow: hidden; }
+.boot-bar i { position: absolute; inset: 0; background: var(--accent-text); transform-origin: 0 50%; transform: scaleX(.04); transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+.boot-bar::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 38%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--text) 60%, transparent), transparent);
+  animation: boot-sheen 1.7s cubic-bezier(.4, 0, .2, 1) infinite;
+}
+.boot-line {
+  display: flex; justify-content: space-between; gap: 12px; width: 100%; margin: 0; white-space: nowrap;
+  font: 500 10.5px/1.2 ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Roboto Mono", monospace;
+  letter-spacing: .14em; text-transform: uppercase; color: var(--text-3);
+}
+.boot-line span + span { color: var(--text-2); letter-spacing: .08em; font-variant-numeric: tabular-nums; }
+.boot-help { display: flex; gap: 8px; margin: 8px 0 0; }
+.boot-help button {
+  font: 600 12px/1 "Segoe UI", system-ui, -apple-system, Arial, sans-serif; padding: 9px 12px; border-radius: 9px;
+  border: 1px solid var(--hair-2); background: var(--well); color: var(--text); cursor: pointer;
+}
+.boot-help button:hover { border-color: var(--edge); }
+
+/* ready: the route is lit to the end, the goal bursts, the mark comes forward and the screen clears */
+html[data-boot="run"] .boot.out { pointer-events: none; cursor: auto; animation: boot-fade .5s ease .3s both; }
+.boot.out .lm-lit, .boot.out .lm-lit-in, .boot.out .lm-head, .boot.out .lm-from { animation: none; }
+.boot.out .lm-goal { animation: lm-pop .56s linear both; }
+.boot.out .lm-glow { animation: lm-flash .6s linear both; }
+.boot.out .lm-ring { animation: lm-burst .78s cubic-bezier(.2, .7, .3, 1) both; }
+.boot.out .lm-ring + .lm-ring { animation-delay: .1s; }
+.boot.out .boot-mark { animation: boot-dive .62s cubic-bezier(.55, 0, .9, .35) .17s both; }
+.boot.out .boot-name, .boot.out .boot-foot { animation: boot-foot-out .26s ease both; }
+@keyframes lm-spin { to { transform: rotate(1turn); } }
+@keyframes lm-breathe { from { opacity: .45; } to { opacity: 1; } }
+@keyframes boot-sheen { from { transform: translateX(-110%); } to { transform: translateX(290%); } }
+@keyframes boot-foot { from { opacity: 0; transform: translateY(6px); } }
+@keyframes boot-foot-out { to { opacity: 0; transform: translateY(-4px); } }
+@keyframes boot-fade { to { opacity: 0; } }
+@keyframes boot-dive { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(3.4); } }
+@keyframes lm-burst { from { opacity: .9; transform: scale(.8); } to { opacity: 0; transform: scale(8.5); } }
+/* lap:start  made by _dev/make-loader.js: do not edit by hand, run that file again */
+.lm-lit { transform: translate(10.658em, .759em) rotate(45deg); }
+.lm-lit-in { transform: rotate(-45deg) translate(-10.658em, -.759em); }
+@keyframes boot-arrive {
+  0% { opacity: 0; transform: scale(.8); }
+  7.14% { opacity: .243; transform: scale(.832); }
+  14.29% { opacity: .486; transform: scale(.898); }
+  21.43% { opacity: .729; transform: scale(.961); }
+  28.57% { opacity: .971; transform: scale(1.005); }
+  35.71% { opacity: 1; transform: scale(1.026); }
+  42.86% { opacity: 1; transform: scale(1.029); }
+  50% { opacity: 1; transform: scale(1.022); }
+  57.14% { opacity: 1; transform: scale(1.012); }
+  64.29% { opacity: 1; transform: scale(1.004); }
+  71.43% { opacity: 1; transform: scale(.998); }
+  78.57% { opacity: 1; transform: scale(.996); }
+  85.71% { opacity: 1; transform: scale(.996); }
+  92.86% { opacity: 1; transform: scale(.997); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes lm-head {
+  0% { opacity: 0; transform: translate(9em, 9.5em) scale(.4); }
+  3% { opacity: 1; transform: translate(9em, 9.5em) scale(1); }
+  5% { opacity: 1; transform: translate(9em, 9.5em) scale(1); }
+  7% { opacity: 1; transform: translate(9.314em, 9.505em) scale(1); }
+  9% { opacity: 1; transform: translate(9.751em, 9.527em) scale(1); }
+  11% { opacity: 1; transform: translate(10.299em, 9.588em) scale(1); }
+  13% { opacity: 1; transform: translate(10.941em, 9.716em) scale(1); }
+  15% { opacity: 1; transform: translate(11.648em, 9.955em) scale(1); }
+  17% { opacity: 1; transform: translate(12.368em, 10.363em) scale(1); }
+  19% { opacity: 1; transform: translate(13.017em, 10.984em) scale(1); }
+  21% { opacity: 1; transform: translate(13.52em, 11.804em) scale(1); }
+  23% { opacity: 1; transform: translate(13.876em, 12.754em) scale(1); }
+  25% { opacity: 1; transform: translate(14.164em, 13.77em) scale(1); }
+  27% { opacity: 1; transform: translate(14.526em, 14.794em) scale(1); }
+  29% { opacity: 1; transform: translate(15.208em, 15.651em) scale(1); }
+  31% { opacity: 1; transform: translate(16.259em, 15.992em) scale(1); }
+  33% { opacity: 1; transform: translate(17.361em, 16.138em) scale(1); }
+  35% { opacity: 1; transform: translate(18.154em, 16.872em) scale(1); }
+  37% { opacity: 1; transform: translate(18.447em, 17.915em) scale(1); }
+  39% { opacity: 1; transform: translate(18.584em, 18.962em) scale(1); }
+  41% { opacity: 1; transform: translate(18.767em, 19.96em) scale(1); }
+  43% { opacity: 1; transform: translate(19.115em, 20.856em) scale(1); }
+  45% { opacity: 1; transform: translate(19.673em, 21.559em) scale(1); }
+  47% { opacity: 1; transform: translate(20.362em, 22.016em) scale(1); }
+  49% { opacity: 1; transform: translate(21.061em, 22.276em) scale(1); }
+  51% { opacity: 1; transform: translate(21.701em, 22.41em) scale(1); }
+  53% { opacity: 1; transform: translate(22.249em, 22.472em) scale(1); }
+  55% { opacity: 1; transform: translate(22.686em, 22.495em) scale(1); }
+  57% { opacity: 1; transform: translate(23em, 22.5em) scale(1); }
+  59.5% { opacity: 0; transform: translate(23em, 22.5em) scale(1.7); }
+  100% { opacity: 0; transform: translate(9em, 9.5em) scale(.4); }
+}
+@keyframes lm-wipe {
+  0% { opacity: 1; transform: translate(-5.529em, -15.428em) rotate(45deg); }
+  5% { opacity: 1; transform: translate(-4.185em, -14.085em) rotate(45deg); }
+  7% { opacity: 1; transform: translate(-4.026em, -13.925em) rotate(45deg); }
+  9% { opacity: 1; transform: translate(-3.796em, -13.695em) rotate(45deg); }
+  11% { opacity: 1; transform: translate(-3.492em, -13.391em) rotate(45deg); }
+  13% { opacity: 1; transform: translate(-3.107em, -13.006em) rotate(45deg); }
+  15% { opacity: 1; transform: translate(-2.634em, -12.533em) rotate(45deg); }
+  17% { opacity: 1; transform: translate(-2.07em, -11.969em) rotate(45deg); }
+  19% { opacity: 1; transform: translate(-1.434em, -11.334em) rotate(45deg); }
+  21% { opacity: 1; transform: translate(-.773em, -10.673em) rotate(45deg); }
+  23% { opacity: 1; transform: translate(-.12em, -10.02em) rotate(45deg); }
+  25% { opacity: 1; transform: translate(.532em, -9.367em) rotate(45deg); }
+  27% { opacity: 1; transform: translate(1.225em, -8.675em) rotate(45deg); }
+  29% { opacity: 1; transform: translate(1.994em, -7.905em) rotate(45deg); }
+  31% { opacity: 1; transform: translate(2.69em, -7.209em) rotate(45deg); }
+  33% { opacity: 1; transform: translate(3.314em, -6.585em) rotate(45deg); }
+  35% { opacity: 1; transform: translate(4.078em, -5.822em) rotate(45deg); }
+  37% { opacity: 1; transform: translate(4.746em, -5.154em) rotate(45deg); }
+  39% { opacity: 1; transform: translate(5.338em, -4.561em) rotate(45deg); }
+  41% { opacity: 1; transform: translate(5.928em, -3.971em) rotate(45deg); }
+  43% { opacity: 1; transform: translate(6.55em, -3.349em) rotate(45deg); }
+  45% { opacity: 1; transform: translate(7.181em, -2.719em) rotate(45deg); }
+  47% { opacity: 1; transform: translate(7.754em, -2.145em) rotate(45deg); }
+  49% { opacity: 1; transform: translate(8.233em, -1.666em) rotate(45deg); }
+  51% { opacity: 1; transform: translate(8.621em, -1.279em) rotate(45deg); }
+  53% { opacity: 1; transform: translate(8.926em, -.974em) rotate(45deg); }
+  55% { opacity: 1; transform: translate(9.156em, -.744em) rotate(45deg); }
+  57% { opacity: 1; transform: translate(9.315em, -.585em) rotate(45deg); }
+  59.5% { opacity: 1; transform: translate(10.658em, .759em) rotate(45deg); }
+  84% { opacity: 1; transform: translate(10.658em, .759em) rotate(45deg); }
+  95.5% { opacity: 0; transform: translate(10.658em, .759em) rotate(45deg); }
+  100% { opacity: 0; transform: translate(-5.529em, -15.428em) rotate(45deg); }
+}
+@keyframes lm-wipe-in {
+  0% { transform: rotate(-45deg) translate(5.529em, 15.428em); }
+  5% { transform: rotate(-45deg) translate(4.185em, 14.085em); }
+  7% { transform: rotate(-45deg) translate(4.026em, 13.925em); }
+  9% { transform: rotate(-45deg) translate(3.796em, 13.695em); }
+  11% { transform: rotate(-45deg) translate(3.492em, 13.391em); }
+  13% { transform: rotate(-45deg) translate(3.107em, 13.006em); }
+  15% { transform: rotate(-45deg) translate(2.634em, 12.533em); }
+  17% { transform: rotate(-45deg) translate(2.07em, 11.969em); }
+  19% { transform: rotate(-45deg) translate(1.434em, 11.334em); }
+  21% { transform: rotate(-45deg) translate(.773em, 10.673em); }
+  23% { transform: rotate(-45deg) translate(.12em, 10.02em); }
+  25% { transform: rotate(-45deg) translate(-.532em, 9.367em); }
+  27% { transform: rotate(-45deg) translate(-1.225em, 8.675em); }
+  29% { transform: rotate(-45deg) translate(-1.994em, 7.905em); }
+  31% { transform: rotate(-45deg) translate(-2.69em, 7.209em); }
+  33% { transform: rotate(-45deg) translate(-3.314em, 6.585em); }
+  35% { transform: rotate(-45deg) translate(-4.078em, 5.822em); }
+  37% { transform: rotate(-45deg) translate(-4.746em, 5.154em); }
+  39% { transform: rotate(-45deg) translate(-5.338em, 4.561em); }
+  41% { transform: rotate(-45deg) translate(-5.928em, 3.971em); }
+  43% { transform: rotate(-45deg) translate(-6.55em, 3.349em); }
+  45% { transform: rotate(-45deg) translate(-7.181em, 2.719em); }
+  47% { transform: rotate(-45deg) translate(-7.754em, 2.145em); }
+  49% { transform: rotate(-45deg) translate(-8.233em, 1.666em); }
+  51% { transform: rotate(-45deg) translate(-8.621em, 1.279em); }
+  53% { transform: rotate(-45deg) translate(-8.926em, .974em); }
+  55% { transform: rotate(-45deg) translate(-9.156em, .744em); }
+  57% { transform: rotate(-45deg) translate(-9.315em, .585em); }
+  59.5% { transform: rotate(-45deg) translate(-10.658em, -.759em); }
+  84% { transform: rotate(-45deg) translate(-10.658em, -.759em); }
+  95.5% { transform: rotate(-45deg) translate(-10.658em, -.759em); }
+  100% { transform: rotate(-45deg) translate(5.529em, 15.428em); }
+}
+@keyframes lm-goal {
+  0% { transform: scale(1); }
+  57% { transform: scale(1); }
+  58.79% { transform: scale(1.529); }
+  60.59% { transform: scale(1.57); }
+  62.38% { transform: scale(1.342); }
+  64.18% { transform: scale(1.076); }
+  65.97% { transform: scale(.906); }
+  67.77% { transform: scale(.86); }
+  69.56% { transform: scale(.897); }
+  71.36% { transform: scale(.961); }
+  73.15% { transform: scale(1.011); }
+  74.95% { transform: scale(1.032); }
+  76.74% { transform: scale(1.029); }
+  78.54% { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+@keyframes lm-pop {
+  0% { transform: scale(1); }
+  8.33% { transform: scale(1.529); }
+  16.67% { transform: scale(1.57); }
+  25% { transform: scale(1.342); }
+  33.33% { transform: scale(1.076); }
+  41.67% { transform: scale(.906); }
+  50% { transform: scale(.86); }
+  58.33% { transform: scale(.897); }
+  66.67% { transform: scale(.961); }
+  75% { transform: scale(1.011); }
+  83.33% { transform: scale(1.032); }
+  91.67% { transform: scale(1.029); }
+  100% { transform: scale(1); }
+}
+@keyframes lm-ring {
+  0% { opacity: 0; transform: scale(.8); }
+  57% { opacity: 0; transform: scale(.8); }
+  60.46% { opacity: .715; transform: scale(1.869); }
+  63.92% { opacity: .585; transform: scale(2.745); }
+  67.38% { opacity: .461; transform: scale(3.438); }
+  70.85% { opacity: .345; transform: scale(3.961); }
+  74.31% { opacity: .237; transform: scale(4.33); }
+  77.77% { opacity: .14; transform: scale(4.56); }
+  81.23% { opacity: .057; transform: scale(4.673); }
+  84.69% { opacity: 0; transform: scale(4.7); }
+  100% { opacity: 0; transform: scale(4.7); }
+}
+@keyframes lm-from {
+  0% { transform: scale(1); }
+  2.6% { transform: scale(1.55); }
+  5.4% { transform: scale(.94); }
+  8.5% { transform: scale(1); }
+  100% { transform: scale(1); }
+}
+@keyframes lm-glow {
+  0% { opacity: .32; }
+  57% { opacity: .32; }
+  60.4% { opacity: 1; }
+  84% { opacity: .32; }
+  100% { opacity: .32; }
+}
+@keyframes lm-flash {
+  0% { opacity: .32; }
+  16% { opacity: 1; }
+  100% { opacity: .55; }
+}
+/* lap:end */
+@media (max-width: 480px) { .boot-mark { font-size: 3.5px; } }
+
+/* The top of the page waits behind the loading screen and makes its entrance as the screen clears.
+     The wait is a class on that one section (js/boot.js takes it off), so starting the entrance touches only that
+     section. A rule hung on the page's root made the browser go through every element of the page at that moment. */
+.boot-wait .today-main > *, .boot-wait .hero-h .w, .boot-wait .deck-grid > *, .boot-wait .hero-foot, .boot-wait .hero-canvas { animation-play-state: paused; }
+
+/* ---------- reveal on scroll (classes are added by motion.js) ----------
+   A block starts to come in just before it reaches the screen, and quickly, so scrolling never shows empty space.
+   In a fast scroll it is simply there (rv-now). */
+.rv { opacity: 0; transform: translateY(18px); transition: opacity .5s ease-out, transform .6s var(--out); transition-delay: calc(var(--rv, 0) * 55ms); }
 .rv.in { opacity: 1; transform: none; }
-.sec-head.rv .eyebrow::after { transform: scaleX(0); transform-origin: 0 50%; transition: transform 1s var(--out) .3s; }
+.sec-head.rv .eyebrow::after { transform: scaleX(0); transform-origin: 0 50%; transition: transform .7s var(--out) .15s; }
 .sec-head.rv.in .eyebrow::after { transform: scaleX(1); }
-.sec-head.rv h2 { clip-path: inset(0 0 100% 0); transform: translateY(18px); transition: clip-path 1s var(--out) .08s, transform 1s var(--out) .08s; }
+.sec-head.rv h2 { clip-path: inset(0 0 100% 0); transform: translateY(14px); transition: clip-path .65s var(--out) .04s, transform .65s var(--out) .04s; }
 .sec-head.rv.in h2 { clip-path: inset(-10% -4% -14% -4%); transform: none; }
+.rv.rv-now, .sec-head.rv.rv-now h2, .sec-head.rv.rv-now .eyebrow::after { transition: none; }
 
 /* a heading glows briefly when you jump to its section */
 .arrive { animation: arrive 1.5s ease-out; }
@@ -141,7 +406,23 @@ html[data-motion="off"] .sec-head.rv h2 { clip-path: none; transform: none; }
 html[data-motion="off"] .sec-head.rv .eyebrow::after { transform: none; }
 html[data-motion="off"] .node.is-now::before, html[data-motion="off"] .cell.today, html[data-motion="off"] .led.on,
 html[data-motion="off"] .you-pulse, html[data-motion="off"] .goal-wave, html[data-motion="off"] .node.is-now .disc::after { animation: none; }
-html[data-motion="off"] .btn.primary::after, html[data-motion="off"] .cursor-glow, html[data-motion="off"] .boot { display: none !important; }
+html[data-motion="off"] .btn.primary::after, html[data-motion="off"] .cursor-glow, html[data-motion="off"] .lm-rim::before, html[data-motion="off"] .boot-bar::after { display: none !important; }
+html[data-motion="off"] .boot, html[data-motion="off"] .boot *, html[data-motion="off"] .boot *::before, html[data-motion="off"] .boot *::after { animation: none !important; transition: none !important; }
+html[data-motion="off"] .today-main > *, html[data-motion="off"] .deck-grid > *, html[data-motion="off"] .hero-foot, html[data-motion="off"] .hero-canvas { animation: none; }
 html[data-motion="off"] .tile:hover, html[data-motion="off"] .deck:hover, html[data-motion="off"] .badge.got:hover, html[data-motion="off"] .tilt { transform: none; }
 html[data-motion="off"] .hero-grid { animation: none; opacity: 1; transform: none; }
 html[data-motion="off"] .hero-h .w { animation: none; }
+
+/* ---------- lighter drawing where drawing is costly ----------
+   A blurred bar makes the browser draw the page behind it again for every scrolled frame. On a touch screen the two bars
+   are solid instead, and the big headline comes in without its blur.
+   html.lite: a device that could not keep up with the 3D land gets plain glass everywhere (js/stage.js sets it, js/boot.js keeps it a week). */
+@media (pointer: coarse) {
+  .top, .tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 94%, transparent); }
+  .hero-h .w { animation-name: word-in-plain; }
+}
+@keyframes word-in-plain { from { opacity: 0; transform: translateY(.42em) rotate(2.5deg); } }
+html.lite .top, html.lite .tabbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--bg) 94%, transparent); }
+html.lite .glass, html.lite .h-box, html.lite .c-pill, html.lite .c-tag, html.lite .tag3 .t-box, html.lite .stage-hint, html.lite .stage-reset, html.lite .lab, html.lite .map-goal {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--panel) 92%, transparent);
+}

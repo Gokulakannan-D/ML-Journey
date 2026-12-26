@@ -491,9 +491,14 @@
 
 /* ============================== 4. RHYTHM ============================== */
 .rhythm-grid { display: grid; gap: 20px; }
-.heat-box { display: grid; gap: 16px; min-width: 0; padding: 22px; container-type: inline-size; }
-.heat { --dayw: 34px; --gap: clamp(2px, .62cqw, 5px); --cell: clamp(6px, calc((100cqw - var(--dayw) - (var(--weeks) - 1) * var(--gap)) / var(--weeks)), 40px); }
-.heat-scroll { display: grid; gap: 6px; }
+.heat-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; padding: 22px; }
+/* --gap and --cell: the size of a square. The script works them out from the box's width (J.rhythm, js/sections.js).
+   A CSS container rule did this before, and it made the browser measure the whole calendar again for every change on the page.
+   The sizes here are the smallest ones: the calendar starts small and is then set to fit, so it is never wider than its box.
+   .heat-rule has no height and is always as wide as the box: the script measures it. */
+.heat { --dayw: 34px; --gap: 2px; --cell: 6px; min-width: 0; }
+.heat-rule { height: 0; }
+.heat-scroll { display: grid; gap: 6px; min-width: 0; contain: layout; }
 .heat-months { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cell); justify-content: start; gap: var(--gap); margin-left: var(--dayw); height: 14px; }
 .heat-months span { font: 500 10px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); white-space: nowrap; }
 .heat-body { display: grid; grid-template-columns: var(--dayw) auto; justify-content: start; }

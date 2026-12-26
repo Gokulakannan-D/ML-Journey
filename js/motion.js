@@ -1,4 +1,4 @@
-/* Motion: the start-up screen, blocks that rise in as they scroll into view, lights that follow
+/* Motion: the loading screen's exit, blocks that rise in as they scroll into view, lights that follow
    the pointer, a heading that glows when you jump to it, a ticked topic that glows, and the skill
    panel and plan views sliding in when they change. Nothing here changes your progress.
    With Animations switched off (Settings), only the still lights stay. */
@@ -15,7 +15,9 @@
     el.classList.add(cls);
   }
 
-  /* ---------- reveal on scroll ---------- */
+  /* ---------- reveal on scroll ----------
+     A block starts to come in a little before it reaches the screen. In a fast scroll it is simply there:
+     nothing fades in late, so scrolling never shows empty space. */
   function reveal() {
     if (U.reduced() || !('IntersectionObserver' in window)) return;
     const groups = [
@@ -30,21 +32,30 @@
     groups.forEach(function (sel) {
       U.$$(sel).forEach(function (el, i) {
         el.classList.add('rv');
-        el.style.setProperty('--rv', String(Math.min(i, 4)));
+        el.style.setProperty('--rv', String(Math.min(i, 3)));
         els.push(el);
       });
     });
+    /* how fast the page is moving, in pixels a millisecond */
+    let lastY = window.scrollY, lastT = performance.now(), speed = 0;
+    window.addEventListener('scroll', function () {
+      const now = performance.now(), y = window.scrollY, dt = now - lastT;
+      if (dt > 0) speed = dt > 200 ? 0 : 0.5 * speed + 0.5 * Math.abs(y - lastY) / dt;
+      lastY = y; lastT = now;
+    }, { passive: true });
     let heard = false;
     const io = new IntersectionObserver(function (entries) {
       heard = true;
+      const fast = speed > 1.5 && performance.now() - lastT < 180;
       entries.forEach(function (e) {
-        /* show it when it is on screen, or when it is already above the screen */
-        if (e.isIntersecting || e.boundingClientRect.bottom < 0) {
-          e.target.classList.add('in');
-          io.unobserve(e.target);
-        }
+        /* show it when it comes near the screen, or when it is already above the screen */
+        const above = e.boundingClientRect.bottom < 0;
+        if (!e.isIntersecting && !above) return;
+        if (fast || above) e.target.classList.add('rv-now');
+        e.target.classList.add('in');
+        io.unobserve(e.target);
       });
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+    }, { rootMargin: '0px 0px 12% 0px', threshold: 0 });
     els.forEach(el => io.observe(el));
     /* safety: if the observer never answers, show everything */
     setTimeout(function () { if (!heard) els.forEach(el => el.classList.add('in')); }, 1500);
@@ -126,25 +137,44 @@
     show();
   }
 
-  /* ---------- the start-up screen: once a day, about a second, any key or click skips it ---------- */
+  /* ---------- the loading screen goes when the page is ready to be used ----------
+     Ready means: the page has drawn itself, your progress is in, the fonts are in, and the browser has caught its
+     breath, so the entrance that follows runs smoothly. Every wait has a limit: nothing can keep the screen up. */
   function boot() {
-    const el = U.$('#boot'), d = document.documentElement;
-    if (!el) return;
-    if (d.getAttribute('data-boot') !== 'run') { el.remove(); return; }
-    try { localStorage.setItem('mlj:boot', new Date().toDateString()); } catch (e) { /* fine: it will show again next time */ }
-    let left = false;
-    const leave = function () {
-      if (left) return;
-      left = true;
-      window.removeEventListener('keydown', leave);
-      d.classList.add('boot-leaving');                 // the hero starts its entrance as the curtain lifts
-      el.classList.add('out');
-      if (J.path) J.path.intro();
-      setTimeout(function () { d.setAttribute('data-boot', 'done'); d.classList.remove('boot-leaving'); el.remove(); }, 760);
-    };
-    el.addEventListener('pointerdown', leave);
-    window.addEventListener('keydown', leave);
-    setTimeout(leave, 1300);
+    const B = J.boot, d = document.documentElement, el = U.$('#boot');
+    const entrance = function () { if (J.path) J.path.intro(); if (J.fx && J.fx.flush) J.fx.flush(); };
+    if (!B || d.getAttribute('data-boot') !== 'run') {          // no loading screen on this visit: the page shows as it is
+      const top = U.$('#today');
+      if (el) el.remove();
+      if (top) top.classList.remove('boot-wait');
+      d.setAttribute('data-boot', 'done');
+      entrance();
+      return;
+    }
+    document.addEventListener('mlj:reveal', entrance, { once: true });
+    const cap = (p, ms) => Promise.race([Promise.resolve(p).catch(function () {}), new Promise(r => setTimeout(r, ms))]);
+    /* three frames in a row that came on time */
+    const calm = () => new Promise(function (done) {
+      let last = 0, good = 0;
+      const step = function (now) {
+        if (document.hidden) { done(); return; }
+        good = last && now - last < 30 ? good + 1 : 0;
+        last = now;
+        if (good >= 3) done(); else requestAnimationFrame(step);
+      };
+      if (document.hidden) done(); else requestAnimationFrame(step);
+    });
+    const started = J.app && J.app.started ? Promise.resolve() : new Promise(r => document.addEventListener('mlj:started', r, { once: true }));
+    started.then(function () {
+      const fonts = cap(Promise.resolve(B.fonts).then(function () {
+        if (!document.fonts || !document.fonts.load) return null;
+        return Promise.all(['Archivo', 'JetBrains Mono', 'Doto'].map(f => document.fonts.load('16px "' + f + '"')));
+      }), 1400);
+      const data = cap(J.store && J.store.settled, 2500);
+      const least = new Promise(r => setTimeout(r, Math.max(0, 700 - (Date.now() - B.t0))));      // long enough for the mark to land
+      const land = cap(J.path && J.path.ready ? J.path.ready() : null, 3500);                     // the 3D land has drawn its first picture
+      return Promise.all([fonts, data, least, land]);
+    }).then(function () { return cap(calm(), 1500); }).then(function () { B.leave(); }, function () { B.leave(); });
   }
 
   /* ---------- a light that follows the pointer inside a card ---------- */
@@ -199,13 +229,7 @@
   }
 
   boot();
-  motionSwitch();
-  spotlight();
-  cursorGlow();
-  tilt();
-  reveal();
-  arrivals();
-  tickGlow();
-  panelSwap();
-  planSwap();
+  /* the rest works on what the page has built, so it waits until the page has started (js/app.js) */
+  const init = function () { motionSwitch(); spotlight(); cursorGlow(); tilt(); reveal(); arrivals(); tickGlow(); panelSwap(); planSwap(); };
+  if (J.app && J.app.started) init(); else document.addEventListener('mlj:started', init, { once: true });
 })();

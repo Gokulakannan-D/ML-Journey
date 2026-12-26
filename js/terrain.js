@@ -4,6 +4,7 @@
 
    J.terrain.supported()                       can this browser draw it
    J.terrain.create(canvas, { mode, stops })   one view: mode 'hero' is a chase camera, 'stage' an overview you can turn
+                                               (view.ready: a promise kept once the view has drawn its first picture)
    What a view can do is listed where it is built, near the end of this file.
    The page must give the canvas its size with CSS; this file only sets how many pixels it draws. */
 (function () {
@@ -793,25 +794,34 @@ void main() {
   o = vec4(uCol * a, a * (1.0 - uA.x));
 }`;
 
-  function makeProgram(gl, vs, fs) {
+  /* A program is made in two steps, so the page never has to wait for the graphics card.
+     startProgram hands the shaders over and asks nothing. finishProgram reads the result, once it is there. */
+  function startProgram(gl, vs, fs) {
     const prog = gl.createProgram();
     const parts = [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]].map(function (pair) {
       const sh = gl.createShader(pair[0]);
       gl.shaderSource(sh, pair[1]);
       gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS) && !gl.isContextLost()) console.error('terrain: shader did not compile:', gl.getShaderInfoLog(sh));
       gl.attachShader(prog, sh);
       return sh;
     });
     gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) console.error('terrain: program did not link:', gl.getProgramInfoLog(prog));
-    parts.forEach(function (sh) { gl.deleteShader(sh); });          // the linked program keeps what it needs
-    const u = {}, count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) || 0;
+    return { id: prog, u: {}, parts: parts };
+  }
+  function finishProgram(gl, p) {
+    const prog = p.id;
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS) && !gl.isContextLost()) {
+      p.parts.forEach(function (sh) { if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.error('terrain: shader did not compile:', gl.getShaderInfoLog(sh)); });
+      console.error('terrain: program did not link:', gl.getProgramInfoLog(prog));
+    }
+    p.parts.forEach(function (sh) { gl.deleteShader(sh); });          // the linked program keeps what it needs
+    p.parts = [];
+    const count = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS) || 0;
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(prog, i);
-      if (info) u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(prog, info.name);
+      if (info) p.u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(prog, info.name);
     }
-    return { id: prog, u: u };
+    return p;
   }
 
   /* ---------- colours: read from the page's CSS, so themes and accent colours just work ---------- */
@@ -857,18 +867,11 @@ void main() {
   }
 
   /* ---------- can this browser draw it ---------- */
+  /* No test picture is started just to find out: that costs as much as a real one. A browser that knows WebGL2 but
+     will not start it says so when the first view is made (create), and from then on the answer here is no. */
   let can = null;
   function supported() {
-    if (can !== null) return can;
-    can = false;
-    try {
-      if (window.WebGL2RenderingContext) {
-        const gl = document.createElement('canvas').getContext('webgl2');
-        can = !!gl;
-        const lose = gl && gl.getExtension('WEBGL_lose_context');
-        if (lose) lose.loseContext();
-      }
-    } catch (e) { can = false; }
+    if (can === null) can = !!window.WebGL2RenderingContext;
     return can;
   }
 
@@ -896,14 +899,17 @@ void main() {
     const mode = opts.mode === 'hero' ? 'hero' : 'stage';
     let gl = null;
     try { gl = canvas.getContext('webgl2', { alpha: false, antialias: true, depth: true, stencil: false, preserveDrawingBuffer: !!opts.preserve }); } catch (e) { gl = null; }
-    if (!gl || gl.isContextLost()) return null;
+    if (!gl) { can = false; return null; }                        // the browser knows WebGL2 but will not start it here
+    if (gl.isContextLost()) return null;
 
     const Wd = getWorld(), goal = Wd.goal;
     /* a place on the path, from t = 0 (the start) to t = 1 (the goal). The chase view counts t as distance walked. The model view counts it as
        distance down the screen at rest: that spaces the stops evenly down the screen, so each one has room for its name beside it */
     const along = mode === 'stage' ? Wd.spread : function (t) { return t; };
     const onPath = function (t, out) { return Wd.pathAt(along(t), out); };
-    const view = { canvas: canvas, mode: mode, onFrame: null, onPick: null, onHover: null };
+    const view = { canvas: canvas, mode: mode, onFrame: null, onPick: null, onHover: null, onQuality: null, ready: null };
+    let readyDone = null, isReady = false;
+    view.ready = new Promise(function (ok) { readyDone = ok; });  // kept when the view can draw (its shaders are built) and has drawn once
     let theme = readTheme(canvas), themeStale = false;
     let motion = opts.motion !== false;
     const manual = !!opts.manual;                                 // for tests: nothing is drawn until renderAt() is called
@@ -950,16 +956,18 @@ void main() {
     }
 
     /* ---------- what lives on the graphics card ---------- */
-    let G = null;
+    let G = null, building = null, buildTimer = 0;
     function attrib(loc, count, stride, offset) { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, count, gl.FLOAT, false, stride, offset); }
     function gpu() {
+      if (buildTimer) { clearTimeout(buildTimer); buildTimer = 0; }
+      building = null;
       if (gl.isContextLost()) { G = null; return; }
       const g = { buffers: [], vaos: [] };
       const buf = function () { const b = gl.createBuffer(); g.buffers.push(b); return b; };
       const vao = function () { const v = gl.createVertexArray(); g.vaos.push(v); return v; };
-      g.bg = makeProgram(gl, BG_VS, BG_FS); g.land = makeProgram(gl, LAND_VS, LAND_FS); g.ribbon = makeProgram(gl, RIBBON_VS, RIBBON_FS);
-      g.beam = makeProgram(gl, BEAM_VS, BEAM_FS); g.sprite = makeProgram(gl, SPRITE_VS, SPRITE_FS); g.decal = makeProgram(gl, DECAL_VS, DECAL_FS);
-      g.drop = makeProgram(gl, DROP_VS, DROP_FS);
+      g.bg = startProgram(gl, BG_VS, BG_FS); g.land = startProgram(gl, LAND_VS, LAND_FS); g.ribbon = startProgram(gl, RIBBON_VS, RIBBON_FS);
+      g.beam = startProgram(gl, BEAM_VS, BEAM_FS); g.sprite = startProgram(gl, SPRITE_VS, SPRITE_FS); g.decal = startProgram(gl, DECAL_VS, DECAL_FS);
+      g.drop = startProgram(gl, DROP_VS, DROP_FS);
       g.empty = vao();
 
       g.landVao = vao(); gl.bindVertexArray(g.landVao);
@@ -998,19 +1006,52 @@ void main() {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, Wd.dropLines, gl.STATIC_DRAW);
 
       gl.bindVertexArray(null);
-      G = g;
-      uploadMarks();
+
+      /* The shaders are being built now, and that takes the graphics card a moment. Most browsers can say when it is
+         done: there the page does not wait, it looks again shortly. Elsewhere it asks and waits, as it always did. */
+      const progs = [g.bg, g.land, g.ribbon, g.beam, g.sprite, g.decal, g.drop];
+      const par = manual ? null : gl.getExtension('KHR_parallel_shader_compile');
+      const finish = function () {
+        buildTimer = 0; building = null;
+        if (dead || gl.isContextLost()) return;
+        progs.forEach(function (p) { finishProgram(gl, p); });
+        G = g;
+        uploadMarks();
+        last = 0;
+        /* The first picture is drawn at once, also for a view that is not on the screen yet: what the graphics card
+           does only the first time is then done here, and not in the middle of a scroll. */
+        setTimeout(function () {
+          if (!dead && !lost && G === g && !manual) { try { frame(performance.now() / 1000, 0, false); } catch (e) { console.error(e); } }
+          if (!isReady) { isReady = true; readyDone(); }
+          wake();
+        }, 0);
+      };
+      if (!par) { finish(); return; }
+      building = g;
+      gl.flush();
+      const look = function () {
+        buildTimer = 0;
+        if (dead || building !== g) return;
+        if (gl.isContextLost()) { building = null; return; }           // it comes back with 'webglcontextrestored', and gpu() runs again
+        if (progs.every(function (p) { return gl.getProgramParameter(p.id, par.COMPLETION_STATUS_KHR); })) finish();
+        else buildTimer = setTimeout(look, 12);
+      };
+      buildTimer = setTimeout(look, 0);
     }
 
     /* give back everything this view put on the graphics card. The canvas keeps its context, so a new view can be made on it later */
     function release() {
-      const g = G;
-      G = null;
+      if (buildTimer) { clearTimeout(buildTimer); buildTimer = 0; }
+      const g = G || building;
+      G = null; building = null;
       if (!g || gl.isContextLost()) return;
       gl.bindVertexArray(null);
       g.vaos.forEach(function (v) { gl.deleteVertexArray(v); });
       g.buffers.forEach(function (b) { gl.deleteBuffer(b); });
-      [g.bg, g.land, g.ribbon, g.beam, g.sprite, g.decal, g.drop].forEach(function (p) { gl.deleteProgram(p.id); });
+      [g.bg, g.land, g.ribbon, g.beam, g.sprite, g.decal, g.drop].forEach(function (p) {
+        p.parts.forEach(function (sh) { gl.deleteShader(sh); });
+        gl.deleteProgram(p.id);
+      });
     }
 
     /* the rings on the ground and the spurs to side stops: rebuilt when the stops change */
@@ -1409,16 +1450,23 @@ void main() {
       const ms = dt * 1000;
       if (ms > 100) return;                                          // a pause, not a slow frame
       avgMs += (ms - avgMs) * 0.06;
-      if (avgMs > 24) { if (++slowFrames > 45 && quality < 3) { quality++; slowFrames = 0; avgMs = 16; } }
+      if (avgMs > 24) { if (++slowFrames > 45 && quality < 3) { quality++; slowFrames = 0; avgMs = 16; if (typeof view.onQuality === 'function') view.onQuality(quality); } }
       else if (slowFrames > 0) slowFrames--;
     }
+    /* The canvas's size is read only when it may have changed (the browser tells: the ResizeObserver near the end),
+       not on every frame. Asking on every frame made the browser lay the page out in the middle of each one. */
+    let sizeStale = true, sizeFor = 0, sizeWatched = false;
     function resize() {
-      const w = canvas.clientWidth, h = canvas.clientHeight;
-      if (!w || !h) return;
-      const d = pixelRatio(), pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d));
-      if (canvas.width !== pw) canvas.width = pw;
-      if (canvas.height !== ph) canvas.height = ph;
-      size.w = w; size.h = h; size.pw = pw; size.ph = ph; size.d = pw / w;
+      const d = pixelRatio();
+      if (sizeStale || d !== sizeFor) {
+        const w = canvas.clientWidth, h = canvas.clientHeight;
+        if (!w || !h) return;
+        sizeStale = !sizeWatched; sizeFor = d;
+        const pw = Math.max(2, Math.round(w * d)), ph = Math.max(2, Math.round(h * d));
+        if (canvas.width !== pw) canvas.width = pw;
+        if (canvas.height !== ph) canvas.height = ph;
+        size.w = w; size.h = h; size.pw = pw; size.ph = ph; size.d = pw / w;
+      }
       safeBox();
     }
     function frame(time, dt, settle) {
@@ -1608,7 +1656,9 @@ void main() {
     };
     /* read the colours from CSS again (after a theme or accent change) */
     view.refreshTheme = function () { themeStale = true; wake(); return view; };
-    view.resize = function () { resize(); wake(); return view; };
+    view.resize = function () { sizeStale = true; resize(); wake(); return view; };
+    /* forget how slow the frames were so far: the page calls this once it has started, so a busy start is not held against the device */
+    view.steady = function () { avgMs = 16; slowFrames = 0; return view; };
     /* stage: back to the home angle and the overview */
     view.reset = function () {
       focusI = null;
@@ -1619,7 +1669,7 @@ void main() {
     /* draw one frame for a given time in milliseconds, with everything settled: for screenshots and tests */
     view.renderAt = function (ms) { if (!dead && !lost && G) frame((+ms || 0) / 1000, 0, true); return view; };
     /* a few facts, for tests */
-    view.info = function () { return { mode: mode, stops: n, progress: prog.x, quality: quality, pixelRatio: size.d, frameMs: avgMs, width: size.pw, height: size.ph, motion: motion, add: theme.add }; };
+    view.info = function () { return { mode: mode, stops: n, progress: prog.x, quality: quality, pixelRatio: size.d, frameMs: avgMs, width: size.pw, height: size.ph, motion: motion, add: theme.add, ready: !!G }; };
     view.destroy = function () {
       if (dead) return;
       dead = true;
@@ -1650,15 +1700,22 @@ void main() {
     if (mode === 'stage') on(canvas, 'dblclick', function () { view.reset(); });
     if (mode === 'hero') on(window, 'pointermove', onParallax, { passive: true });
     on(document, 'visibilitychange', wake);
-    on(canvas, 'webglcontextlost', function (e) { e.preventDefault(); lost = true; G = null; if (raf) cancelAnimationFrame(raf); raf = 0; });
+    on(canvas, 'webglcontextlost', function (e) {
+      e.preventDefault();
+      lost = true; G = null; building = null;
+      if (buildTimer) { clearTimeout(buildTimer); buildTimer = 0; }
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    });
     on(canvas, 'webglcontextrestored', function () { lost = false; last = 0; gpu(); wake(); });
     if (window.IntersectionObserver) {
       const io = new IntersectionObserver(function (entries) { onScreen = entries[entries.length - 1].isIntersecting; if (onScreen) { last = 0; wake(); } }, { rootMargin: '120px' });
       io.observe(canvas); observers.push(io);
     }
     if (window.ResizeObserver) {
-      const ro = new ResizeObserver(function () { wake(); });
+      const ro = new ResizeObserver(function () { sizeStale = true; wake(); });
       ro.observe(canvas); observers.push(ro);
+      sizeWatched = true;
     }
     if (window.MutationObserver && opts.watchTheme !== false) {
       const mo = new MutationObserver(function () { themeStale = true; wake(); });

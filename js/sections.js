@@ -319,7 +319,21 @@
   /* ============================== RHYTHM ============================== */
   J.rhythm = (function () {
     const cells = {};
-    let built = false, first = '', weeks = 0, showAll = false;
+    let built = false, first = '', weeks = 0, showAll = false, fitKey = '';
+
+    /* The size of a square, from the width the calendar has (its box's inner width; the day names take a part of it).
+       It is set here and not by a CSS container rule: that rule made every change anywhere on the page slow. */
+    function fit(w) {
+      const host = U.$('#heat');
+      if (!host || !weeks || !(w > 0)) return;
+      const dayw = parseFloat(getComputedStyle(host).getPropertyValue('--dayw')) || 34, room = w - dayw;
+      const gap = U.clamp(w * 0.0062, 2, 5), cell = U.clamp((room - (weeks - 1) * gap) / weeks, 6, 40);
+      const key = gap.toFixed(2) + '/' + cell.toFixed(2);
+      if (key === fitKey) return;
+      fitKey = key;
+      host.style.setProperty('--gap', gap.toFixed(2) + 'px');
+      host.style.setProperty('--cell', cell.toFixed(2) + 'px');
+    }
 
     function build() {
       const host = U.$('#heat');
@@ -345,7 +359,12 @@
       const second = labels.findIndex((t, i) => i > 0 && t);
       labels.forEach((t, i) => months.append(U.h('span', { class: i === 0 && second > 0 && second < 4 ? 'tight' : null, text: t })));
       const days = U.h('div', { class: 'heat-days', 'aria-hidden': 'true' }, ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map(t => U.h('span', { text: t })));
-      host.append(U.h('div', { class: 'heat-scroll' }, months, U.h('div', { class: 'heat-body' }, days, grid)));
+      /* a ruler with no height: always as wide as the room the calendar has, whatever size the squares are.
+         So what is measured never depends on what is set, and the calendar can never push its box wider. */
+      const rule = U.h('div', { class: 'heat-rule', 'aria-hidden': 'true' });
+      host.append(rule, U.h('div', { class: 'heat-scroll' }, months, U.h('div', { class: 'heat-body' }, days, grid)));
+      if ('ResizeObserver' in window) new ResizeObserver(function (list) { fit(list[list.length - 1].contentRect.width); }).observe(rule);
+      else { const size = function () { fit(rule.clientWidth); }; window.addEventListener('resize', size); requestAnimationFrame(size); }
 
       grid.addEventListener('click', function (e) {
         const c = e.target.closest('.cell');
