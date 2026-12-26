@@ -1,8 +1,9 @@
 /* Service worker: makes the site installable and usable offline.
 
-   Rule: the network wins. Every file is fetched fresh when you are online, and the copy is kept.
-   Offline (or when the network is slow) the last kept copy is used. So a new deploy shows up on
-   the next load, with no version number to bump and no stale files.
+   Rule: the network wins. Every file is asked for again when you are online (a file that has not
+   changed is not sent again), and the copy is kept. Offline (or when the network is slow) the last
+   kept copy is used. So a new deploy shows up on the next load, with no version number to bump and
+   no stale files.
    js/pwa.js puts the skill books into the same store (CACHE), so a book opens with no connection. */
 const CACHE = 'ml-journey-v1';
 const FONT_CACHE = 'ml-journey-fonts-v1';
@@ -35,6 +36,12 @@ function isPage(request) {
   return !/\.[a-z0-9]+$/i.test(path) || /\.html?$/i.test(path);
 }
 
+/* Ask the server itself, every time. A plain fetch may be answered by the browser's own copy for some minutes
+   after a deploy (GitHub Pages allows ten), and then a push does not show at once. */
+function ask(request) {
+  return fetch(request.url, { cache: 'no-cache', credentials: 'same-origin', redirect: request.redirect === 'manual' ? 'manual' : 'follow' });
+}
+
 /* fresh from the network; the kept copy if that fails or takes too long */
 function networkFirst(request) {
   const page = isPage(request);
@@ -48,7 +55,7 @@ function networkFirst(request) {
     const timer = setTimeout(function () {
       fromCache().then(function (hit) { if (hit && !done) { done = true; resolve(hit); } });
     }, SLOW_MS);
-    fetch(request).then(function (response) {
+    ask(request).then(function (response) {
       clearTimeout(timer);
       keep(CACHE, request, response);
       if (!done) { done = true; resolve(response); }
