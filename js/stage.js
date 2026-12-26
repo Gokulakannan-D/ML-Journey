@@ -75,12 +75,17 @@
     function place(tag, p, taken) {
       const W = el.clientWidth, x = p ? p.x + canvas.offsetLeft : 0, y = p ? p.y + canvas.offsetTop : 0;
       const w = tag._w || 160, h = tag._h || 27;
-      const box = { l: x - w / 2, r: x + w / 2, t: y - 38 - h, b: y + 4 };
+      /* the label stands 38px above its point. Close to the page header it comes down its pin instead of going out: the land moves a little (a phone's tilt nods the camera) */
+      const rise = Math.round(U.clamp(y - h - 71.5, 14, 38) * 2) / 2;
+      const box = { l: x - w / 2, r: x + w / 2, t: y - rise - h, b: y + 4 };
       let ok = !!p && p.visible !== false && box.l > 8 && box.r < W - 8 && box.t > 70 && y < Math.min(el.clientHeight, canvas.offsetTop + canvas.clientHeight) - 10;
       const hit = r => box.l < r.r && box.r > r.l && box.t < r.b && box.b > r.t;
       if (ok) ok = !keep.some(hit) && !(taken && hit(taken));
       tag.classList.toggle('on', ok);
-      if (ok) tag.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+      if (ok) {
+        tag.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+        if (tag._rise !== rise) { tag._rise = rise; tag.style.setProperty('--rise', rise + 'px'); }
+      }
       return ok ? box : null;
     }
     function tags() {
@@ -132,6 +137,123 @@
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     return { mount: mount, unmount: unmount, update: update, intro: intro, get: () => inst };
+  })();
+
+  /* ============================== tilt: a phone's own turning moves the hero camera ==============================
+     On a desk the pointer nudges the hero camera. A phone has no pointer, so the way it is held stands in for it.
+     The land sits behind the glass: turn the phone and the land shifts the way a real view through a window would.
+     Only the hero follows it, so the names on the stage stay where they are. */
+  const tilt = (function () {
+    const KEY = 'mlj:tilt', DOE = window.DeviceOrientationEvent, RAD = Math.PI / 180;
+    const SIDE = 14, UPDOWN = 5;                            // degrees of turning for one full step of the camera: sideways, and up or down
+    const api = typeof DOE === 'function';
+    const canAsk = api && typeof DOE.requestPermission === 'function';    // the browser has a say. Chrome just answers yes; an iPhone asks the person, and only from a tap
+    let touch = false, pref = null;
+    try { touch = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)); } catch (e) { /* fine */ }
+    try { const v = localStorage.getItem(KEY); if (v === 'on' || v === 'off') pref = v; } catch (e) { /* fine */ }
+    let listening = false, seen = false, blocked = false, based = false, since = 0, lastAt = 0, timer = 0;
+    let perm = canAsk ? 'unknown' : 'granted';             // what the browser says: 'granted', 'denied', or 'ask' (it would have to ask the person)
+    let tip0 = 0, roll0 = 0;                                // how the phone is held "at rest": turning is measured from here
+    const told = function () { if (J.path && typeof J.path.onTilt === 'function') J.path.onTilt(); };
+    const turn = d => ((d % 360) + 540) % 360 - 180;        // the difference between two angles, the short way round
+    const sure = len => U.clamp((len - 0.04) / 0.08, 0, 1); // how well an angle is known: 0 when "up" lies along the edge it is measured around
+    function angle() {                                      // how far the screen's picture is turned from the phone's own upright
+      const o = window.screen && window.screen.orientation;
+      const a = o && typeof o.angle === 'number' ? o.angle : typeof window.orientation === 'number' ? window.orientation : 0;
+      return ((Math.round(a / 90) * 90) % 360 + 360) % 360;
+    }
+    function onTilt(e) {
+      if (e.beta == null || e.gamma == null) return;        // a desk computer says "no numbers"
+      if (!seen) { seen = true; told(); }
+      const inst = hero.get(), now = performance.now();
+      if (!inst || document.hidden || U.reduced()) { based = false; return; }
+      /* which way is up, as the phone feels it: along its right edge (x), along its top edge (y), out of its face (z).
+         Only gravity is used. The compass heading is left out on purpose: turning your whole body should not move the land,
+         and on a phone without a gyroscope the heading jumps about */
+      const b = e.beta * RAD, g = e.gamma * RAD, cB = Math.cos(b);
+      const ux = -cB * Math.sin(g), uy = Math.sin(b), uz = cB * Math.cos(g);
+      /* two angles, each exact for its own turn in any way of holding the phone, flat, upright or lying down:
+         tip, about the short side (it grows as the top edge comes towards you), and roll, about the long side (it grows as the right edge goes away) */
+      const tip = Math.atan2(uy, uz) / RAD, roll = Math.atan2(-ux, uz) / RAD;
+      const wTip = sure(Math.hypot(uy, uz)), wRoll = sure(Math.hypot(ux, uz));       // held bolt upright the roll is only noise (on its side, the tip): it fades out
+      const dt = Math.min(0.1, Math.max(0, (now - lastAt) / 1000)), gap = now - lastAt > 1200;
+      lastAt = now;
+      if (!based || gap) { tip0 = tip; roll0 = roll; based = true; call(inst, 'look', 0, 0); return; }
+      const rx = turn(tip - tip0) * wTip, ry = turn(roll - roll0) * wRoll;
+      const a = angle();                                     // the same two turns, as you see them when the screen is turned on its side
+      const lr = a === 90 ? rx : a === 270 ? -rx : a === 180 ? -ry : ry;
+      const fb = a === 90 ? -ry : a === 270 ? ry : a === 180 ? -rx : rx;
+      const px = -lr / SIDE, py = -fb / UPDOWN;              // your eye moves the other way across the glass
+      call(inst, 'look', px, py);
+      /* the middle follows the hand slowly, so any way of holding the phone becomes "rest" after a few seconds;
+         quickly once the camera is at its limit, and at once where an angle is not known */
+      const k = 1 - Math.exp(-dt / (Math.abs(px) > 1.2 || Math.abs(py) > 2.4 ? 0.7 : 6));
+      tip0 += turn(tip - tip0) * Math.max(k, 1 - wTip);
+      roll0 += turn(roll - roll0) * Math.max(k, 1 - wRoll);
+    }
+    function listen() {
+      if (!api) return;
+      if (listening) window.removeEventListener('deviceorientation', onTilt);
+      listening = true; based = false; since = performance.now();
+      window.addEventListener('deviceorientation', onTilt, { passive: true });
+      clearTimeout(timer);
+      timer = setTimeout(function () { if (listening && !seen) told(); }, 3200);       // nothing came: the settings say so
+    }
+    function deaf() {
+      if (!listening) return;
+      listening = false; based = false;
+      window.removeEventListener('deviceorientation', onTilt);
+      clearTimeout(timer);
+      call(hero.get(), 'look', 0, 0);
+    }
+    function save() { try { localStorage.setItem(KEY, pref); } catch (e) { /* fine */ } }
+    /* may this page read the tilt? Gives a promise of 'granted', 'denied', or 'ask': the browser wants to ask the person and may only do that from a tap */
+    function ask() {
+      if (!canAsk) return Promise.resolve('granted');
+      let p;
+      try { p = DOE.requestPermission(); } catch (e) { return Promise.resolve('ask'); }
+      return Promise.resolve(p).then(function (answer) { return answer === 'granted' ? 'granted' : 'denied'; }, function () { return 'ask'; });
+    }
+    /* the answer to a question asked from a tap. Gives: is tilt running now */
+    function answered(answer) {
+      perm = answer === 'ask' ? 'denied' : answer;            // asked from a tap and still no answer: that is a no
+      if (perm === 'granted') { if (pref === 'on') listen(); return pref === 'on'; }      // listen afresh: some browsers only feed a listener added after the yes
+      if (pref === 'on') { blocked = true; pref = 'off'; save(); deaf(); }               // a no: do not ask again on every visit
+      return false;
+    }
+    /* the switch in the settings, so always from a tap. Gives a promise: is tilt running now */
+    function set(on) {
+      pref = on ? 'on' : 'off';
+      blocked = false;
+      save();
+      if (!on) { deaf(); return Promise.resolve(false); }
+      listen();
+      return ask().then(answered);
+    }
+    function start() {
+      if (!api || !touch || pref === 'off') return;           // a phone or a tablet: a laptop's lid is not a thing to steer with
+      listen();                                               // most phones simply send the numbers
+      ask().then(function (answer) {
+        perm = answer;
+        if (answer === 'granted' && pref !== 'off') listen();
+        if (answer === 'ask' && pref === 'on') {              // an iPhone, switched on on an earlier visit: it asks again, at the first tap
+          const first = function () {
+            window.removeEventListener('click', first, true);
+            if (pref === 'on') ask().then(answered).then(told);
+          };
+          window.addEventListener('click', first, true);
+        }
+        told();
+      });
+    }
+    function state() {
+      if (blocked) return 'blocked';
+      if (pref === 'off') return 'off';
+      const quiet = listening && !seen && performance.now() - since > 3000;
+      if (pref === null && !seen && (perm !== 'granted' || quiet)) return 'off';       // never chosen and nothing arrives: it is simply off
+      return quiet ? 'quiet' : 'on';
+    }
+    return { can: () => api && touch, state: state, set: set, start: start };
   })();
 
   /* ============================== the stage in the Path section ============================== */
@@ -497,4 +619,10 @@
   path.refreshTheme = function () { call(hero.get(), 'refreshTheme'); call(stage.get(), 'refreshTheme'); };
   path.setMotion = function (on) { call(hero.get(), 'setMotion', !!on); call(stage.get(), 'setMotion', !!on); };
   path.intro = function () { hero.intro(); };
+  /* a phone's tilt moves the hero camera (see tilt, above). tiltState: 'on', 'off', 'quiet' (no tilt numbers arrive here) or 'blocked' (the person said no) */
+  path.tiltCan = function () { return tilt.can() && !!hero.get(); };
+  path.tiltState = function () { return tilt.state(); };
+  path.setTilt = function (on) { return tilt.set(!!on); };
+  path.onTilt = null;                                     // the settings set this, to hear when the answer above changes
+  tilt.start();
 })();

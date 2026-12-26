@@ -206,6 +206,15 @@
     const can = !!(J.path && J.path.glCan());
     U.$('#gl-row').hidden = !can;
     if (can) press('#gl-seg', 'data-set-gl', J.path.glOn() ? 'on' : 'off');
+    const canTilt = !!(J.path && J.path.tiltCan());
+    U.$('#tilt-row').hidden = !canTilt;
+    if (canTilt) {
+      const ts = J.path.tiltState();
+      press('#tilt-seg', 'data-set-tilt', ts === 'off' || ts === 'blocked' ? 'off' : 'on');
+      U.$('#tilt-note').textContent = ts === 'blocked' ? 'Motion access is blocked for this site. Allow it in the browser settings, then switch this on again.'
+        : ts === 'quiet' ? 'No tilt data reaches the page here. It works in the installed app and in a normal browser tab.'
+        : 'Tilt the phone and the land behind the words moves a little.';
+    }
     U.$('#data-where').textContent = J.store.meta.mode === 'local' && J.store.meta.fileAt
       ? 'This device follows the shared progress file from ' + U.fmt(U.iso(new Date(J.store.meta.fileAt)), 'short') + '. What you change here after that date stays on this device. Save a new file to share it.'
       : J.store.meta.mode === 'local'
@@ -319,6 +328,12 @@
       J.path.setGL(b.dataset.setGl === 'on');
       paintSettings();
     });
+    U.$('#tilt-seg').addEventListener('click', function (e) {
+      const b = e.target.closest('button[data-set-tilt]');
+      if (!b || !J.path) return;
+      J.path.setTilt(b.dataset.setTilt === 'on').then(function (running) { paintSettings(); if (running) J.fx.sound('soft'); });      // an iPhone asks the person here, so the answer comes later
+    });
+    if (J.path) J.path.onTilt = function () { if (dlg && dlg.open) paintSettings(); };
     U.$('#sound-seg').addEventListener('click', function (e) {
       const b = e.target.closest('button[data-set-sound]');
       if (!b) return;

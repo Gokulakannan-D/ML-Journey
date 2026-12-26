@@ -125,6 +125,7 @@ h3 { font-weight: 700; font-stretch: 108%; font-size: 19px; line-height: 1.15; l
 }
 .tool:hover, .tool:focus-visible { background: var(--well); color: var(--text); box-shadow: 0 0 0 1px var(--hair-2); }
 .tool:active { transform: scale(.92); }
+.tool > [data-icon] { display: flex; line-height: 0; }             /* the wrapper is exactly as big as its icon, so the icon sits in the middle like the others */
 .tool.wide { width: auto; display: inline-flex; gap: 8px; padding: 0 10px 0 11px; font-size: 13.5px; font-weight: 500; border: 1px solid var(--hair-2); background: var(--well); }
 .tool[aria-pressed="true"] { color: var(--accent-text); }
 

@@ -922,7 +922,8 @@ void main() {
     const prog = spring(0);                                       // where you are on the path, 0..1
     const scroll = spring(mode === 'hero' && motion && opts.intro === true ? 0.42 : 0);       // hero: the crane (setScroll). With intro: true it starts high and settles
     scroll.to = 0;
-    const par = { x: spring(0), y: spring(0) };                   // hero: the pointer nudges the camera
+    const par = { x: spring(0), y: spring(0), n: spring(0) };     // hero: the pointer nudges the camera (x, y). On a phone look() does: x the same way, and n, a nod
+    let parRate = 3.2;                                            // how fast the camera follows: a soft glide for the pointer, closer to the hand for a phone's tilt
     const orb = {                                                 // stage: the turning camera
       az: spring(motion && opts.intro !== false ? -10 * RAD : 0), el: spring(0), zoom: spring(motion && opts.intro !== false ? -0.10 : 0), sway: spring(1),
       tx: spring(Wd.centre[0]), ty: spring(Wd.centre[1]), tz: spring(Wd.centre[2])
@@ -1158,7 +1159,7 @@ void main() {
       dx = cdx; dz = cdz;
       let ex = B.x - dx * back, ez = B.z - dz * back, ey = B.y + up;
       let lx = B.x + dx * ahead, lz = B.z + dz * ahead;
-      const ly = B.y - 0.7 - 0.8 * crane;
+      const ly = B.y - 0.7 - 0.8 * crane + par.n.x * 0.35;                        // the nod: look a little higher or lower (a phone tipped away or towards you)
       const rx = -dz, rz = dx;                                                     // to the camera's right
       const mo = motion ? 1 : 0;
       const sx = mo * 0.11 * Math.sin(time * 0.23) + par.x.x * 0.55, sy = mo * 0.05 * Math.sin(time * 0.17 + 1.1) - par.y.x * 0.22;
@@ -1382,7 +1383,7 @@ void main() {
 
     /* ---------- time ---------- */
     function everySpring(fn) {
-      fn(prog, 3.4); fn(scroll, 4.2); fn(par.x, 3.2); fn(par.y, 3.2);
+      fn(prog, 3.4); fn(scroll, 4.2); fn(par.x, parRate); fn(par.y, parRate); fn(par.n, 9);
       fn(orb.az, drag ? 18 : 5.6); fn(orb.el, drag ? 18 : 5.6); fn(orb.zoom, 5.2); fn(orb.sway, 1.6);
       fn(orb.tx, 5.2); fn(orb.ty, 5.2); fn(orb.tz, 5.2);
       for (let i = 0; i < stops.length; i++) fn(stops[i].lift, 11);
@@ -1510,6 +1511,7 @@ void main() {
       if (e.pointerType !== 'mouse' || !motion) return;
       const r = canvas.getBoundingClientRect();
       if (!r.width || !r.height) return;
+      parRate = 3.2;
       par.x.to = clamp((e.clientX - r.left) / r.width * 2 - 1, -1.2, 1.2);
       par.y.to = clamp((e.clientY - r.top) / r.height * 2 - 1, -1.2, 1.2);
     }
@@ -1588,8 +1590,16 @@ void main() {
     };
     /* hero: 0..1 as the page scrolls; the camera cranes up and tilts down */
     view.setScroll = function (p) { scroll.to = clamp(+p || 0, 0, 1); wake(); return view; };
+    /* hero: nudge the camera from something other than the pointer (a phone's tilt). x works like the pointer's: -1 moves the eye left, 1 right.
+       y nods the camera: below 0 it looks lower (as if your eye went up), above 0 higher. It may run to 2.4 either way */
+    view.look = function (x, y) {
+      if (mode !== 'hero' || !motion) return view;
+      parRate = 9;
+      par.x.to = clamp(+x || 0, -1.2, 1.2); par.n.to = clamp(+y || 0, -2.4, 2.4);
+      wake(); return view;
+    };
     /* false: no idle movement, no drops, nothing glides; it only draws when something changes */
-    view.setMotion = function (on) { motion = !!on; if (!motion) { par.x.to = 0; par.y.to = 0; } last = 0; wake(); return view; };
+    view.setMotion = function (on) { motion = !!on; if (!motion) { par.x.to = 0; par.y.to = 0; par.n.to = 0; } last = 0; wake(); return view; };
     /* parts of the canvas covered by other things, in CSS pixels: the view keeps its subject in what is left */
     view.setInsets = function (box) {
       box = box || {};
