@@ -1,0 +1,147 @@
+/* Motion and light: the start-up screen, reveal on scroll, glows, smooth open and close.
+   Everything here stops moving when Animations is switched off in Settings (end of file). */
+
+/* ---------- the start-up screen (once a day, about a second) ---------- */
+.boot { display: none; }
+html[data-boot="run"] .boot {
+  position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: var(--bg); color: var(--text);
+  animation: boot-safety 0s linear 5s forwards;      /* if scripts never run, it still goes away */
+}
+html[data-boot="run"] body { overflow: hidden; }
+.boot-in { display: grid; gap: 16px; width: min(320px, 78vw); }
+.boot-title { font: 800 15px/1 var(--font-display); font-stretch: 122%; letter-spacing: .08em; text-transform: uppercase; }
+.boot-title i { font: 500 10.5px/1 var(--font-mono); font-style: normal; letter-spacing: .16em; color: var(--accent-text); margin-left: 8px; }
+.boot-lines { display: grid; gap: 7px; font: 500 11px/1 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.boot-lines li { display: flex; align-items: baseline; gap: 8px; opacity: 0; animation: boot-line .3s ease forwards; }
+.boot-lines li::after { content: ""; flex: 1; order: 1; border-bottom: 1px dotted var(--hair-2); transform: translateY(-3px); }
+.boot-lines li b { order: 2; font-weight: 600; color: var(--accent-text); opacity: 0; animation: boot-line .2s ease forwards; }
+.boot-lines li:nth-child(1) { animation-delay: .08s; } .boot-lines li:nth-child(1) b { animation-delay: .34s; }
+.boot-lines li:nth-child(2) { animation-delay: .3s; } .boot-lines li:nth-child(2) b { animation-delay: .58s; }
+.boot-lines li:nth-child(3) { animation-delay: .52s; } .boot-lines li:nth-child(3) b { animation-delay: .86s; }
+.boot-bar { height: 2px; border-radius: 2px; background: var(--well); overflow: hidden; }
+.boot-bar i { display: block; height: 100%; width: 100%; background: var(--accent); box-shadow: 0 0 12px var(--glow); transform-origin: 0 50%; transform: scaleX(0); animation: boot-bar 1.05s var(--ease) .05s forwards; }
+.boot.out { animation: boot-out .7s var(--out) forwards !important; pointer-events: none; }
+.boot.out .boot-in { animation: boot-in-out .45s ease forwards; }
+@keyframes boot-line { to { opacity: 1; } }
+@keyframes boot-bar { to { transform: scaleX(1); } }
+@keyframes boot-out { to { clip-path: inset(0 0 100% 0); visibility: hidden; } }
+@keyframes boot-in-out { to { opacity: 0; transform: translateY(-14px); } }
+@keyframes boot-safety { to { visibility: hidden; pointer-events: none; } }
+
+/* the hero waits behind the start-up screen and makes its entrance as the screen lifts */
+html[data-boot="run"]:not(.boot-leaving) .today-main > *, html[data-boot="run"]:not(.boot-leaving) .hero-h .w,
+html[data-boot="run"]:not(.boot-leaving) .deck-grid > *, html[data-boot="run"]:not(.boot-leaving) .hero-foot,
+html[data-boot="run"]:not(.boot-leaving) .hero-canvas { animation-play-state: paused; }
+
+/* ---------- reveal on scroll (classes are added by motion.js) ---------- */
+.rv { opacity: 0; transform: translateY(30px); transition: opacity .8s var(--out), transform .9s var(--out); transition-delay: calc(var(--rv, 0) * 90ms); }
+.rv.in { opacity: 1; transform: none; }
+.sec-head.rv .eyebrow::after { transform: scaleX(0); transform-origin: 0 50%; transition: transform 1s var(--out) .3s; }
+.sec-head.rv.in .eyebrow::after { transform: scaleX(1); }
+.sec-head.rv h2 { clip-path: inset(0 0 100% 0); transform: translateY(18px); transition: clip-path 1s var(--out) .08s, transform 1s var(--out) .08s; }
+.sec-head.rv.in h2 { clip-path: inset(-10% -4% -14% -4%); transform: none; }
+
+/* a heading glows briefly when you jump to its section */
+.arrive { animation: arrive 1.5s ease-out; }
+@keyframes arrive {
+  0% { text-shadow: 0 0 0 transparent; }
+  25% { text-shadow: 0 0 26px var(--glow), 0 0 2px var(--glow); }
+  100% { text-shadow: 0 0 0 transparent; }
+}
+
+/* the deck under the hero rises in, one card after the other */
+.deck-grid > * { animation: rise-in .9s var(--out) backwards; }
+.deck-grid > :nth-child(1) { animation-delay: 240ms; }
+.deck-grid > :nth-child(2) { animation-delay: 320ms; }
+.deck-grid > :nth-child(3) { animation-delay: 400ms; }
+.hero-foot { animation: rise-in .9s var(--out) 360ms backwards; }
+.hero-canvas { animation: canvas-in 1.6s ease .1s backwards; }
+@keyframes canvas-in { from { opacity: 0; } }
+
+/* the hero drifts back a little as you scroll away from it */
+@supports (animation-timeline: scroll()) {
+  .hero-grid { animation: hero-away linear both; animation-timeline: scroll(root); animation-range: 0px 620px; }
+  @keyframes hero-away { to { opacity: .25; transform: translateY(-46px); } }
+}
+
+/* a soft light that follows the pointer over the page background */
+.cursor-glow {
+  position: fixed; left: 0; top: 0; z-index: -1; width: 620px; height: 620px; margin: -310px 0 0 -310px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, var(--glow-soft), transparent 72%); opacity: 0; transition: opacity .6s ease; will-change: transform;
+}
+.cursor-glow.on { opacity: .75; }
+
+/* tilt: an element leans toward the pointer (motion.js sets --rx and --ry) */
+.tilt { transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .5s var(--out); }
+.tilt.is-tilting { transition: transform .08s linear; }
+
+/* ---------- small lights ---------- */
+.node.is-now::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: calc(var(--d) * 2.4); aspect-ratio: 1; z-index: -1;
+  border-radius: 50%; pointer-events: none; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, var(--glow-spark), transparent 75%);
+  animation: breathe 2.8s ease-in-out infinite;
+}
+@keyframes breathe { 0%, 100% { opacity: .4; } 50% { opacity: 1; } }
+.tiles { isolation: isolate; }
+.tile { transition: transform .3s var(--out); }
+.tile:hover { transform: translateY(-2px); }
+.tile dd b { transition: text-shadow .3s ease, color .3s ease; }
+.tile:hover dd b, .tm:hover .tm-v b { text-shadow: 0 0 22px var(--glow); }
+.tm-v b { transition: text-shadow .3s ease; }
+.cell.today { animation: today-cell 2.4s ease-in-out infinite; }
+@keyframes today-cell { 50% { box-shadow: inset 0 0 0 1px var(--hair), 0 0 12px 1px var(--glow); } }
+.cell.on.today { animation-name: today-cell-on; }
+@keyframes today-cell-on { 50% { box-shadow: 0 0 16px 2px var(--glow); } }
+.dial:hover .dial-pct { text-shadow: 0 0 34px var(--glow); }
+.dial-pct { transition: text-shadow .4s ease; }
+.card { transition: border-color .3s ease, box-shadow .3s ease; }
+.card.spot:hover { border-color: var(--hair-2); }
+.led.on { animation: led 2.6s ease-in-out infinite; }
+@keyframes led { 50% { box-shadow: 0 0 4px var(--glow); opacity: .7; } }
+
+/* ---------- a ticked topic gets a short glow pulse ---------- */
+.topics li.tick-glow::after {
+  content: ""; position: absolute; inset: 0; border-radius: 11px; pointer-events: none;
+  box-shadow: 0 0 0 1px var(--accent), 0 0 24px 3px var(--glow);
+  animation: tick-glow 1.1s ease-out forwards;
+}
+@keyframes tick-glow { 0% { opacity: 0; transform: scale(.98); } 20% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.02); } }
+.node.node-glow .disc { animation: node-glow 1.3s ease-out; }
+@keyframes node-glow { 0% { box-shadow: 0 0 0 0 var(--glow); } 30% { box-shadow: 0 0 0 10px var(--glow-soft), 0 0 36px 6px var(--glow); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.chip3.node-glow .c-pill { animation: chip-glow 1.3s ease-out; }
+@keyframes chip-glow { 30% { box-shadow: 0 0 0 8px var(--glow-soft), 0 0 30px 6px var(--glow); } }
+
+/* ---------- the skill panel: new content slides in ---------- */
+.p-swap > * { animation: p-in .55s var(--out) backwards; }
+.p-swap > :nth-child(2) { animation-delay: 45ms; }
+.p-swap > :nth-child(3) { animation-delay: 90ms; }
+.p-swap > :nth-child(4) { animation-delay: 125ms; }
+.p-swap > :nth-child(n+5) { animation-delay: 160ms; }
+@keyframes p-in { from { opacity: 0; transform: translateX(16px); } }
+
+/* ---------- plan: chart and table cross-fade ---------- */
+.view-in { animation: view-in .5s var(--out); }
+@keyframes view-in { from { opacity: 0; transform: translateY(12px) scale(.99); } }
+
+/* ---------- dialogs: smooth open AND close ---------- */
+.dlg {
+  opacity: 0; transform: translateY(14px) scale(.97);
+  transition: opacity .2s ease, transform .2s ease, overlay .2s ease allow-discrete, display .2s ease allow-discrete;
+}
+.dlg[open] { opacity: 1; transform: none; transition: opacity .3s var(--out), transform .4s var(--out), overlay .3s allow-discrete, display .3s allow-discrete; }
+@starting-style { .dlg[open] { opacity: 0; transform: translateY(18px) scale(.96); } }
+.dlg::backdrop { opacity: 0; transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
+.dlg[open]::backdrop { opacity: 1; }
+@starting-style { .dlg[open]::backdrop { opacity: 0; } }
+
+/* ---------- Animations switched off: keep the light, drop the movement ---------- */
+html[data-motion="off"] .rv { opacity: 1; transform: none; transition: none; }
+html[data-motion="off"] .sec-head.rv h2 { clip-path: none; transform: none; }
+html[data-motion="off"] .sec-head.rv .eyebrow::after { transform: none; }
+html[data-motion="off"] .node.is-now::before, html[data-motion="off"] .cell.today, html[data-motion="off"] .led.on,
+html[data-motion="off"] .you-pulse, html[data-motion="off"] .goal-wave, html[data-motion="off"] .node.is-now .disc::after { animation: none; }
+html[data-motion="off"] .btn.primary::after, html[data-motion="off"] .cursor-glow, html[data-motion="off"] .boot { display: none !important; }
+html[data-motion="off"] .tile:hover, html[data-motion="off"] .deck:hover, html[data-motion="off"] .badge.got:hover, html[data-motion="off"] .tilt { transform: none; }
+html[data-motion="off"] .hero-grid { animation: none; opacity: 1; transform: none; }
+html[data-motion="off"] .hero-h .w { animation: none; }

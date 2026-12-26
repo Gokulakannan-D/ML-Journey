@@ -1,0 +1,150 @@
+{
+ "app": "ml-journey",
+ "v": 2,
+ "at": "2026-12-26T08:00:00.000Z",
+ "data": {
+  "ticks": {
+   "git-1": {
+    "done": true,
+    "at": "2026-11-24"
+   },
+   "git-2": {
+    "done": true,
+    "at": "2026-12-25"
+   },
+   "git-3": {
+    "done": true,
+    "at": "2026-11-24"
+   },
+   "git-4": {
+    "done": true,
+    "at": "2026-11-24"
+   },
+   "git-5": {
+    "done": true,
+    "at": "2026-11-26"
+   },
+   "git-6": {
+    "done": true,
+    "at": "2026-12-12"
+   },
+   "git-7": {
+    "done": true,
+    "at": "2026-12-14"
+   },
+   "git-8": {
+    "done": true,
+    "at": "2026-12-21"
+   },
+   "git-9": {
+    "done": true,
+    "at": "2026-12-25"
+   }
+  },
+  "days": {
+   "2026-11-21": {
+    "studied": true,
+    "note": "Git chapter 5: branch, switch, switch -c",
+    "skill": "git",
+    "at": "2026-11-21T12:00:00Z"
+   },
+   "2026-11-24": {
+    "studied": true,
+    "note": "Git chapter 5: commit on a branch, merge, fast-forward vs merge commit",
+    "skill": "git",
+    "at": "2026-11-24T12:00:00Z"
+   },
+   "2026-11-26": {
+    "studied": true,
+    "note": "Git chapter 5 done: rejected push, conflicts, detached HEAD, branch -d vs -D",
+    "skill": "git",
+    "at": "2026-11-26T12:00:00Z"
+   },
+   "2026-11-27": {
+    "studied": true,
+    "note": "Git chapter 6 topics 1-6: team flow, push a branch, open PR, review and merge, merge vs squash vs rebase, delete branch after merge",
+    "skill": "git",
+    "at": "2026-11-27T12:00:00Z"
+   },
+   "2026-12-03": {
+    "studied": true,
+    "note": "Git chapter 6 topics 7-12: branch -a, fetch --prune, update branch with master, conflict in a PR, names + commits + README, fork vs clone",
+    "skill": "git",
+    "at": "2026-12-03T12:00:00Z"
+   },
+   "2026-12-12": {
+    "studied": true,
+    "note": "Git chapter 6 done: fork vs clone (Spoon-Knife fork), story task: PR conflict, squash vs merge commit, cleanup",
+    "skill": "git",
+    "at": "2026-12-12T12:00:00Z"
+   },
+   "2026-12-13": {
+    "studied": true,
+    "note": "Git chapter 7 topics: restore, restore --staged, amend, reset soft/mixed/hard, revert, stash, reflog",
+    "skill": "git",
+    "at": "2026-12-13T12:00:00Z"
+   },
+   "2026-12-14": {
+    "studied": true,
+    "note": "Git chapter 7 done: weather-app story task (stash, revert, amend, reset, reflog, PR merge)",
+    "skill": "git",
+    "at": "2026-12-14T12:00:00Z"
+   },
+   "2026-12-17": {
+    "studied": true,
+    "note": "Git chapter 8: 7.11 clean, 7.12 golden rule, 8.1 rebase, 8.2 merge vs rebase, 8.3 squash (rebase -i), 8.4 cherry-pick, 8.5 tag (pushed v0.1)",
+    "skill": "git",
+    "at": "2026-12-17T12:00:00Z"
+   },
+   "2026-12-19": {
+    "studied": true,
+    "note": "Git chapter 8: 8.6 blame, 8.7 bisect, 8.8 branching models (GitHub Flow, Git Flow, trunk-based)",
+    "skill": "git",
+    "at": "2026-12-19T12:00:00Z"
+   },
+   "2026-12-20": {
+    "studied": true,
+    "note": "Git chapter 8: 8.9 ML repo, 8.10 .gitignore, 8.11 .env secrets, 8.12 requirements.txt, 8.13 notebooks, 8.14 project layout, 8.15 link code to model, 8.16 GitHub Actions (first workflow ran green)",
+    "skill": "git",
+    "at": "2026-12-20T12:00:00Z"
+   },
+   "2026-12-21": {
+    "studied": true,
+    "note": "Git chapter 8 done: 8.17 Git LFS, 8.18 DVC, 8.19 pre-commit hooks, 8.20 GitLab words",
+    "skill": "git",
+    "at": "2026-12-21T12:00:00Z"
+   },
+   "2026-12-22": {
+    "studied": true,
+    "note": "Git revision of all notes + chapter 9 warm-up (squash, revert, rm --cached)",
+    "skill": "git",
+    "at": "2026-12-22T12:00:00Z"
+   },
+   "2026-12-24": {
+    "studied": true,
+    "note": "Git chapter 9 part 1: full cycle on crop-yield-predictor (init, .gitignore, .env.example, venv + requirements.txt, layout, push, branch, squash, PR squash-merge, -D, tag v1.0, fetch --prune, log --graph --all)",
+    "skill": "git",
+    "at": "2026-12-24T12:00:00Z"
+   },
+   "2026-12-25": {
+    "studied": true,
+    "note": "Git chapter 9 done: break and fix (conflict, pushed secret, lost commit via reflog) + final test 10 interview questions. GIT SKILL COMPLETE",
+    "skill": "git",
+    "at": "2026-12-25T12:00:00Z"
+   }
+  },
+  "cards": {
+   "git-q1": {
+    "box": 1,
+    "seen": 1,
+    "last": "2026-12-26",
+    "due": "2026-12-27"
+   }
+  },
+  "caps": {
+   "python": {
+    "start": "2026-12-28"
+   }
+  }
+ }
+}

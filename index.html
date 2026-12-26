@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ML Engineer Journey</title>
+<meta name="description" content="A personal flight deck for the road to ML engineer: fourteen skills, one path, tracked every morning.">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#07080a">
+<meta name="mlj:seed" content="data/progress.json">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ML Journey">
+<script src="js/boot.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Doto:wght@400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/sections.css">
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/ai.css">
+</head>
+<body>
+<a class="skip" href="#today">Skip to today</a>
+<div class="scroll-line" aria-hidden="true"></div>
+
+<!-- the start-up screen: shown once a day, for about a second -->
+<div class="boot" id="boot" aria-hidden="true">
+  <div class="boot-in">
+    <p class="boot-title">ML Journey <i>flight deck</i></p>
+    <ul class="boot-lines">
+      <li><span>plan</span><b>ok</b></li>
+      <li><span>progress</span><b>ok</b></li>
+      <li><span>landscape</span><b>ok</b></li>
+    </ul>
+    <div class="boot-bar"><i></i></div>
+  </div>
+</div>
+
+<header class="top" id="top">
+  <a class="brand" href="#today" aria-label="ML Engineer Journey, go to today">
+    <svg class="brand-mark" viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
+      <rect class="bm-box" x="1.5" y="1.5" width="29" height="29" rx="9"></rect>
+      <path class="bm-line" d="M9 9.5c7 0 3.5 6.5 7.5 6.5S16 22.5 23 22.5"></path>
+      <circle class="bm-from" cx="9" cy="9.5" r="1.7"></circle>
+      <circle class="bm-goal" cx="23" cy="22.5" r="2.8"></circle>
+    </svg>
+    <span class="brand-name">ML <i>Journey</i></span>
+  </a>
+  <nav class="nav" id="nav" aria-label="Sections">
+    <a href="#today" data-nav="today">Today</a>
+    <a href="#map" data-nav="map">Path</a>
+    <a href="#plan" data-nav="plan">Plan</a>
+    <a href="#rhythm" data-nav="rhythm">Rhythm</a>
+    <a href="#cards" data-nav="cards">Cards</a>
+    <a href="#more" data-nav="more">More</a>
+    <span class="nav-pill" aria-hidden="true"></span>
+  </nav>
+  <div class="tools">
+    <span class="sync" id="sync" role="status"></span>
+    <button class="rec-chip" id="rec-chip" type="button" hidden aria-label="Study session is running. Open the focus screen."><span class="led rec"></span><span id="rec-time">00:00</span></button>
+    <button class="tool wide" id="btn-search" type="button"><span data-icon="search" data-size="16"></span><span class="tool-text">Search</span><kbd>Ctrl K</kbd></button>
+    <button class="tool" id="btn-sound" type="button" aria-pressed="false" aria-label="Sound effects"></button>
+    <button class="tool" id="btn-theme" type="button" aria-label="Switch between light and dark"></button>
+    <button class="tool" id="btn-settings" type="button" aria-label="Settings"><span data-icon="gear"></span></button>
+  </div>
+</header>
+<p class="notice" id="notice" role="status" hidden></p>
+
+<main>
+  <!-- 1. TODAY -->
+  <section id="today" class="band today" aria-labelledby="today-h">
+    <div class="hero" id="hero">
+      <canvas class="hero-canvas" id="hero-canvas" aria-hidden="true"></canvas>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-tags" id="hero-tags" aria-hidden="true">
+        <div class="h-tag is-you" id="tag-you"><i class="h-pin"></i><span class="h-box"><b>You</b><span id="tag-you-text"></span></span></div>
+        <div class="h-tag is-goal" id="tag-goal"><i class="h-pin"></i><span class="h-box"><b>Goal</b><span id="tag-goal-text"></span></span></div>
+      </div>
+      <div class="wrap hero-grid">
+        <div class="today-main">
+          <p class="eyebrow"><span class="led on"></span><span id="today-date"></span><span class="streak" id="streak" hidden><span data-icon="flame" data-size="13"></span><span id="streak-n"></span></span></p>
+          <h1 class="hero-h" id="today-h">Your journey.</h1>
+          <p class="hero-sub" id="today-sub"></p>
+
+          <article class="ticket glass spot" id="ticket" aria-label="Today's task">
+            <div class="ticket-stub"><span class="stub-k">Step</span><span class="stub-n dot-num" id="ticket-n">00</span><span class="stub-name" id="ticket-short"></span></div>
+            <div class="ticket-body">
+              <p class="label" id="ticket-label">Today's one task</p>
+              <p class="ticket-task" id="ticket-task"></p>
+              <p class="ticket-meta" id="ticket-meta"></p>
+              <div class="ticket-actions">
+                <button class="btn primary" id="btn-log" type="button">I studied today</button>
+                <button class="btn" id="btn-tick-task" type="button">Tick this topic</button>
+              </div>
+              <p class="ticket-logged" id="ticket-logged" hidden><span data-icon="check" data-size="16"></span><span id="ticket-note"></span></p>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="wrap hero-foot">
+        <dl class="telemetry glass" id="telemetry" aria-label="Flight data">
+          <div class="tm"><dt>T-minus</dt><dd class="tm-v"><b class="dot-num" id="tm-left">0</b><i>days</i></dd><dd class="tm-sub" id="tm-left-sub"></dd></div>
+          <div class="tm"><dt>Progress</dt><dd class="tm-v"><b class="dot-num" id="tm-pct">0</b><i>%</i></dd><dd class="tm-sub" id="tm-pct-sub"></dd><dd class="tm-bar"><span class="meter thin" id="tm-meter" role="img"><i></i></span></dd></div>
+          <div class="tm"><dt>Pace needed</dt><dd class="tm-v"><b class="dot-num" id="tm-pace">0</b><i>a week</i></dd><dd class="tm-sub" id="tm-pace-sub"></dd></div>
+          <div class="tm"><dt>Finish</dt><dd class="tm-v"><b class="dot-num" id="tm-eta">--</b></dd><dd class="tm-sub" id="tm-eta-sub"></dd></div>
+          <div class="tm"><dt>Streak</dt><dd class="tm-v"><b class="dot-num" id="tm-streak">0</b><i id="tm-streak-u">days</i></dd><dd class="tm-sub" id="tm-streak-sub"></dd></div>
+          <div class="tm tm-session" id="tm-session-cell"><dt>Session</dt><dd class="tm-v"><b class="dot-num" id="tm-session" role="timer" aria-live="off">00:00</b></dd><dd class="tm-sub" id="tm-session-sub"></dd><dd class="tm-act"><button class="btn small" id="btn-session" type="button">Start</button></dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <div class="wrap deck-grid" id="deck">
+      <aside class="today-side card spot" aria-label="Progress so far" data-tilt-area>
+        <div class="dial" id="dial" data-tilt="7">
+          <svg id="dial-svg" viewBox="0 0 240 240" aria-hidden="true"></svg>
+          <div class="dial-center">
+            <p class="dial-pct dot-num"><span id="dial-pct">0</span><i>%</i></p>
+            <p class="dial-cap" id="dial-cap"></p>
+          </div>
+        </div>
+        <p class="dial-note">Each block on the ring is one topic.</p>
+        <dl class="tiles" id="tiles">
+          <div class="tile"><dt>Topics</dt><dd><b class="dot-num" id="tile-topics">0</b><span id="tile-topics-of"></span></dd></div>
+          <div class="tile"><dt>Skills</dt><dd><b class="dot-num" id="tile-skills">0</b><span id="tile-skills-of"></span></dd></div>
+          <div class="tile"><dt>Mornings</dt><dd><b class="dot-num" id="tile-days">0</b><span id="tile-days-note"></span></dd></div>
+          <div class="tile"><dt>Cards known</dt><dd><b class="dot-num" id="tile-cards">0</b><span id="tile-cards-of"></span></dd></div>
+        </dl>
+        <div class="level" id="level">
+          <div class="level-row"><b id="level-n">Level 1</b><span id="level-xp"></span></div>
+          <div class="meter thin" id="level-meter" role="img"><i></i></div>
+        </div>
+      </aside>
+
+      <div class="tonight card spot">
+        <form class="tomorrow" id="form-tomorrow">
+          <label class="label" for="in-tomorrow">Tomorrow's one task <i>write it tonight</i></label>
+          <div class="field-row">
+            <input id="in-tomorrow" type="text" maxlength="160" autocomplete="off" placeholder="e.g. Python: functions, then 3 small tasks">
+            <button class="btn small" type="submit" id="btn-tomorrow">Save</button>
+          </div>
+        </form>
+        <fieldset class="focus" id="focus">
+          <legend class="label">Three focus rules <i>tick what you kept today</i></legend>
+          <div class="focus-row" id="focus-row"></div>
+          <div class="focus-week" id="focus-week" aria-label="Focus rules kept, last 7 days"></div>
+        </fieldset>
+      </div>
+
+      <div id="coach-slot"></div>
+    </div>
+  </section>
+
+  <!-- 2. THE PATH -->
+  <section id="map" class="band mapband" aria-labelledby="map-h">
+    <div class="wrap">
+      <header class="sec-head with-tools">
+        <div>
+          <p class="eyebrow"><b>02</b>The path</p>
+          <h2 id="map-h">Fourteen skills, one line down the valley.</h2>
+          <p class="lede">The land is drawn like a training run. High ground is far from the goal, the bright basin is the goal. Pick a stop to see its topics and tick them off.</p>
+        </div>
+        <div class="seg" id="path-view" role="group" aria-label="Show the path as" hidden>
+          <button type="button" data-path="3d" aria-pressed="true"><span data-icon="cube" data-size="16"></span>3D</button>
+          <button type="button" data-path="flat" aria-pressed="false"><span data-icon="layers" data-size="16"></span>Flat</button>
+        </div>
+      </header>
+      <ul class="legend" aria-label="Map legend">
+        <li><span class="lg done"></span>Done</li>
+        <li><span class="lg now"></span>Now</li>
+        <li><span class="lg later"></span>Later</li>
+        <li><span class="lg side"></span>Runs beside</li>
+        <li class="lg-ramp"><span>Far</span><span class="ramp" aria-hidden="true"></span><span>Goal</span></li>
+      </ul>
+      <div class="map-grid">
+        <div class="map-col">
+          <div class="stage3d" id="stage3d" hidden>
+            <canvas id="stage-canvas" role="img" aria-label="A 3D valley. The path runs from the start on the far ridge, through each skill, down to the goal."></canvas>
+            <div class="stage-chips" id="stage-chips"></div>
+            <i class="vf vf-tl" aria-hidden="true"></i><i class="vf vf-tr" aria-hidden="true"></i><i class="vf vf-bl" aria-hidden="true"></i><i class="vf vf-br" aria-hidden="true"></i>
+            <p class="stage-hint" id="stage-hint">Drag to turn · pick a stop</p>
+            <button class="btn small stage-reset" id="stage-reset" type="button" hidden><span data-icon="left" data-size="16"></span>Whole valley</button>
+          </div>
+          <div class="map-stage" id="map-stage">
+            <svg id="map-svg" class="map-svg" role="img" aria-label="Contour map. The path runs from the start at the top, through each skill, to the goal at the bottom."></svg>
+            <div id="map-nodes" class="map-nodes"></div>
+          </div>
+        </div>
+        <aside class="panel card" id="panel" aria-label="Skill details">
+          <button class="tool sheet-close" id="panel-close" type="button" aria-label="Close details"><span data-icon="x"></span></button>
+          <div id="panel-body"></div>
+        </aside>
+      </div>
+    </div>
+    <div class="sheet-back" id="sheet-back"></div>
+  </section>
+
+  <!-- 3. THE PLAN -->
+  <section id="plan" class="band planband" aria-labelledby="plan-h">
+    <div class="wrap">
+      <header class="sec-head with-tools">
+        <div>
+          <p class="eyebrow"><b>03</b>The plan</p>
+          <h2 id="plan-h">A plan that moves with you.</h2>
+          <p class="lede">Every skill has a time cap. Dates are worked out again each day from what you have really finished, so the finish date is always honest.</p>
+        </div>
+        <div class="seg" id="plan-view" role="group" aria-label="Show the plan as">
+          <button type="button" data-view="chart" aria-pressed="true"><span data-icon="plan" data-size="16"></span>Chart</button>
+          <button type="button" data-view="table" aria-pressed="false"><span data-icon="table" data-size="16"></span>Table</button>
+        </div>
+      </header>
+      <div class="forecast" id="forecast">
+        <span class="status" id="fc-status"></span>
+        <p class="fc-text" id="fc-text"></p>
+        <p class="fc-pace" id="fc-pace"></p>
+      </div>
+
+      <figure class="curve card" id="curve">
+        <figcaption class="curve-head">
+          <div>
+            <p class="label">Training curve</p>
+            <h3 id="curve-h">Topics left to learn. It should fall like a loss curve.</h3>
+          </div>
+          <ul class="legend small" aria-label="Curve legend">
+            <li><span class="ln ln-actual"></span>Done so far</li>
+            <li><span class="ln ln-forecast"></span>Forecast</li>
+            <li><span class="ln ln-plan"></span>Straight line to the target</li>
+          </ul>
+        </figcaption>
+        <div class="curve-plot" id="curve-plot">
+          <svg id="curve-svg" role="img" aria-labelledby="curve-h"></svg>
+          <div class="curve-tip" id="curve-tip" hidden></div>
+        </div>
+      </figure>
+
+      <div class="gantt card" id="gantt">
+        <div class="g-scale" id="g-scale" aria-hidden="true"></div>
+        <ol class="g-rows" id="g-rows"></ol>
+        <div class="g-over" id="g-over" aria-hidden="true"></div>
+      </div>
+      <ul class="legend small g-legend" id="g-legend" aria-label="Chart legend"><li><span class="lg bar-done"></span>Done</li><li><span class="lg bar-now"></span>Now</li><li><span class="lg bar-plan"></span>Planned</li><li><span class="lg bar-side"></span>Runs beside</li><li><span class="lg bar-late"></span>Past its time cap</li></ul>
+      <div class="plan-tables" id="plan-table" hidden>
+        <div class="plan-table card">
+          <table>
+            <caption class="vh">The plan, one row per skill</caption>
+            <thead><tr><th scope="col">Step</th><th scope="col">Skill</th><th scope="col">Start</th><th scope="col">End</th><th scope="col" class="num">Days</th><th scope="col" class="num">Topics</th><th scope="col">State</th></tr></thead>
+            <tbody id="plan-tbody"></tbody>
+          </table>
+        </div>
+        <div class="plan-table card">
+          <table>
+            <caption class="vh">Topics left at the end of each month</caption>
+            <thead><tr><th scope="col">Month end</th><th scope="col" class="num">Topics left</th><th scope="col" class="num">Straight line to target</th><th scope="col">Kind</th></tr></thead>
+            <tbody id="curve-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. RHYTHM -->
+  <section id="rhythm" class="band rhythmband" aria-labelledby="rhythm-h">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><b>04</b>Rhythm</p>
+        <h2 id="rhythm-h">Every square is a morning.</h2>
+        <p class="lede">Filled squares are days you studied. The calendar runs to the target date, so you can see the road still ahead.</p>
+      </header>
+      <div class="rhythm-grid">
+        <div class="heat-box card">
+          <div class="heat" id="heat"></div>
+          <ul class="legend small" aria-label="Calendar legend"><li><span class="lg cell-on"></span>Studied</li><li><span class="lg cell-off"></span>No study</li><li><span class="lg cell-future"></span>Ahead</li><li><span class="lg cell-today"></span>Today</li></ul>
+        </div>
+        <div class="rhythm-side">
+          <dl class="tiles compact card" id="rhythm-tiles">
+            <div class="tile"><dt>This week</dt><dd><b class="dot-num" id="r-week">0</b><span>of 7</span></dd></div>
+            <div class="tile"><dt>Last 14 days</dt><dd><b class="dot-num" id="r-14">0</b><span>of 14</span></dd></div>
+            <div class="tile"><dt>Streak now</dt><dd><b class="dot-num" id="r-streak">0</b><span id="r-streak-u">days</span></dd></div>
+            <div class="tile"><dt>Best streak</dt><dd><b class="dot-num" id="r-best">0</b><span id="r-best-u">days</span></dd></div>
+            <div class="tile"><dt>Time logged</dt><dd><b class="dot-num" id="r-hours">0</b><span id="r-hours-u">hours</span></dd></div>
+            <div class="tile"><dt>Usual session</dt><dd><b class="dot-num" id="r-avg">0</b><span id="r-avg-u">min</span></dd></div>
+          </dl>
+          <div class="weekbars-box card">
+            <p class="label">Mornings by weekday</p>
+            <div class="weekbars" id="weekbars"></div>
+            <p class="wb-note" id="wb-note"></p>
+          </div>
+        </div>
+      </div>
+      <div class="log">
+        <header class="log-head">
+          <h3>Study log</h3>
+          <button class="btn small" id="btn-add-day" type="button"><span data-icon="plus" data-size="16"></span>Add a day</button>
+        </header>
+        <ol class="log-list" id="log-list"></ol>
+        <button class="link-btn" id="log-more" type="button" hidden></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. CARDS -->
+  <section id="cards" class="band cardsband" aria-labelledby="cards-h">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><b>05</b>Cards</p>
+        <h2 id="cards-h">Say it first. Then check.</h2>
+        <p class="lede">Pulling an answer out of your own head is what makes it stay. Each finished skill adds its interview questions here.</p>
+      </header>
+      <div class="cards-grid">
+        <div class="deck-side">
+          <div class="deck-list" id="deck-list" role="group" aria-label="Decks"></div>
+          <div class="deck-stats">
+            <p class="label">This deck</p>
+            <div class="boxes" id="deck-boxes" role="img"></div>
+            <p class="deck-line" id="deck-line"></p>
+          </div>
+          <div class="seg" id="card-mode" role="group" aria-label="How to practise">
+            <button type="button" data-mode="flip" aria-pressed="true">Flip</button>
+            <button type="button" data-mode="test" aria-pressed="false">Test me</button>
+          </div>
+          <p class="mode-note" id="mode-note"></p>
+        </div>
+        <div class="card-stage" id="card-stage">
+          <div class="card-top"><span id="card-pos"></span><span class="chip" id="card-box"></span></div>
+          <div class="flip" id="flip" data-tilt="2.5">
+            <div class="flip-in">
+              <article class="face front" id="card-front">
+                <p class="eyebrow">Question</p>
+                <h3 class="card-q" id="card-q"></h3>
+                <div class="test" id="test" hidden>
+                  <label class="label" for="answer">Your answer</label>
+                  <textarea id="answer" rows="5" maxlength="1500" placeholder="Type your answer here."></textarea>
+                  <p class="interim" id="answer-interim" aria-live="off"></p>
+                  <div class="test-actions">
+                    <button class="btn small mic" id="answer-mic" type="button" aria-pressed="false"><span data-icon="mic" data-size="16"></span>Speak</button>
+                    <button class="btn small primary" id="btn-check" type="button">Check my answer</button>
+                    <button class="btn small" id="btn-stop" type="button" hidden><span data-icon="stop" data-size="16"></span>Stop</button>
+                  </div>
+                </div>
+                <button class="btn" id="btn-show" type="button">Show answer</button>
+              </article>
+              <article class="face back" id="card-back">
+                <p class="eyebrow">For your notes</p>
+                <ul class="card-a" id="card-a"></ul>
+                <p class="one-line" id="card-line"></p>
+              </article>
+            </div>
+          </div>
+          <div class="check" id="check" hidden aria-live="polite"></div>
+          <div class="rate" id="rate">
+            <span class="label">How did it go?</span>
+            <button class="btn small" type="button" data-rate="miss">Missed</button>
+            <button class="btn small" type="button" data-rate="shaky">Shaky</button>
+            <button class="btn small" type="button" data-rate="got">Got it</button>
+          </div>
+          <div class="card-actions">
+            <button class="btn small" id="card-prev" type="button" aria-label="Previous card"><span data-icon="left" data-size="16"></span></button>
+            <button class="btn small" id="card-flip" type="button"><span data-icon="flip" data-size="16"></span>Flip</button>
+            <button class="btn small" id="card-shuffle" type="button"><span data-icon="shuffle" data-size="16"></span>Shuffle</button>
+            <button class="btn small" id="card-next" type="button" aria-label="Next card"><span data-icon="right" data-size="16"></span></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. MORE -->
+  <section id="more" class="band moreband" aria-labelledby="more-h">
+    <div class="wrap">
+      <header class="sec-head">
+        <p class="eyebrow"><b>06</b>More</p>
+        <h2 id="more-h">Badges, later skills, and how we study.</h2>
+      </header>
+      <div class="more-grid">
+        <div class="more-block badges-block">
+          <h3>Badges</h3>
+          <ul class="badges" id="badges"></ul>
+        </div>
+        <div class="more-block rules-block card">
+          <h3>How we study</h3>
+          <ol class="rules" id="rules"></ol>
+        </div>
+        <div class="more-block later-block card">
+          <h3>Later skills</h3>
+          <div id="later"></div>
+        </div>
+        <div class="more-block howto-block card">
+          <h3>How this page works</h3>
+          <ul class="howto">
+            <li>Open a stop on the path and tick each topic when you finish it.</li>
+            <li>Each morning, press <b>I studied today</b> and write one line about it.</li>
+            <li>At night, write tomorrow's one task. It shows up on top next morning.</li>
+            <li>Move a time cap in a step and the whole plan moves with it.</li>
+            <li id="howto-save">Everything you do here is saved for you.</li>
+            <li>Press <kbd>Ctrl K</kbd> or <kbd>/</kbd> to search any skill or topic.</li>
+            <li>Quick keys: <kbd>L</kbd> logs today, <kbd>S</kbd> starts or stops a study session, <kbd>D</kbd> switches dark and light.</li>
+          </ul>
+          <button class="btn small" id="btn-settings-2" type="button"><span data-icon="gear" data-size="16"></span>Settings: look, AI, your data</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap"><p>ML Engineer Journey · started <span id="foot-start"></span> · target <span id="foot-target"></span></p></div>
+</footer>
+
+<nav class="tabbar" id="tabbar" aria-label="Sections">
+  <a href="#today" data-nav="today"><span data-icon="today"></span>Today</a>
+  <a href="#map" data-nav="map"><span data-icon="route"></span>Path</a>
+  <a href="#plan" data-nav="plan"><span data-icon="plan"></span>Plan</a>
+  <a href="#rhythm" data-nav="rhythm"><span data-icon="calendar"></span>Rhythm</a>
+  <a href="#cards" data-nav="cards"><span data-icon="cards"></span>Cards</a>
+  <a href="#more" data-nav="more"><span data-icon="more"></span>More</a>
+</nav>
+
+<!-- the focus screen: fills the window while a study session runs -->
+<dialog class="focus-screen" id="dlg-focus" aria-labelledby="fs-h">
+  <div class="fs-in">
+    <header class="fs-top">
+      <p class="label" id="fs-h"><span class="led rec"></span>Focus session</p>
+      <button class="btn small ghost" type="button" id="fs-hide">Hide<kbd>Esc</kbd></button>
+    </header>
+    <div class="fs-clock">
+      <svg class="fs-ring" viewBox="0 0 320 320" aria-hidden="true">
+        <g id="fs-ticks"></g>
+        <circle class="fs-track" cx="160" cy="160" r="138"></circle>
+        <circle class="fs-arc" id="fs-arc" cx="160" cy="160" r="138" pathLength="60" stroke-dasharray="0 60"></circle>
+        <g class="fs-hand" id="fs-hand"><circle cx="160" cy="22" r="5.5"></circle></g>
+      </svg>
+      <div class="fs-time">
+        <b class="dot-num" id="fs-time" role="timer" aria-live="off">00:00</b>
+        <span id="fs-sub"></span>
+      </div>
+    </div>
+    <div class="fs-task">
+      <p class="label">Your one task</p>
+      <p class="fs-task-text" id="fs-task"></p>
+      <p class="fs-task-meta" id="fs-meta"></p>
+    </div>
+    <ul class="fs-rules" id="fs-rules"></ul>
+    <p class="fs-break" id="fs-break" role="status" hidden><span data-icon="bolt" data-size="15"></span><span>Fifty minutes done. Take a short break without a screen.</span></p>
+    <footer class="fs-foot">
+      <button class="btn primary" type="button" id="fs-stop">Stop and save</button>
+    </footer>
+  </div>
+</dialog>
+
+<!-- log a study day -->
+<dialog class="dlg" id="dlg-log" aria-labelledby="log-h">
+  <form id="form-log" novalidate>
+    <header class="dlg-head">
+      <h3 id="log-h">Log a study day</h3>
+      <button class="tool" type="button" id="log-close" aria-label="Close"><span data-icon="x"></span></button>
+    </header>
+    <div class="dlg-fields three">
+      <div class="field"><label class="label" for="log-date">Day</label><input type="date" id="log-date" required></div>
+      <div class="field"><label class="label" for="log-skill">Skill</label><select id="log-skill"></select></div>
+      <div class="field"><label class="label" for="log-mins">Minutes <i>optional</i></label><input type="text" id="log-mins" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="e.g. 120"></div>
+    </div>
+    <div class="field">
+      <label class="label" for="log-note">What did you do? <i>one line is enough</i></label>
+      <textarea id="log-note" rows="3" maxlength="400" placeholder="e.g. Python: functions and 3 practice tasks"></textarea>
+      <p class="interim" id="log-interim" aria-live="off"></p>
+    </div>
+    <p class="dlg-error" id="log-error" role="alert" hidden></p>
+    <div class="dlg-actions">
+      <button class="btn small mic" id="log-mic" type="button" aria-pressed="false"><span data-icon="mic" data-size="16"></span>Speak</button>
+      <span class="grow"></span>
+      <button class="btn small ghost danger" id="log-remove" type="button" hidden><span data-icon="trash" data-size="16"></span>Remove</button>
+      <button class="btn small primary" id="log-save" type="submit">Save</button>
+    </div>
+    <div class="dlg-confirm" id="log-confirm" hidden>
+      <p id="log-confirm-text"></p>
+      <button class="btn small danger" id="log-remove-yes" type="button">Yes, remove</button>
+      <button class="btn small" id="log-remove-no" type="button">Keep it</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- search -->
+<dialog class="dlg palette" id="dlg-palette" aria-label="Search the journey">
+  <div class="pal-box">
+    <span data-icon="search"></span>
+    <input id="pal-q" type="text" autocomplete="off" spellcheck="false" placeholder="Search skills, topics and actions" role="combobox" aria-controls="pal-list" aria-expanded="true" aria-autocomplete="list">
+    <kbd>Esc</kbd>
+  </div>
+  <ul class="pal-list" id="pal-list" role="listbox" aria-label="Results"></ul>
+  <p class="pal-hint">Arrow keys to move · Enter to open</p>
+</dialog>
+
+<!-- settings -->
+<dialog class="dlg settings" id="dlg-settings" aria-labelledby="set-h">
+  <header class="dlg-head">
+    <h3 id="set-h">Settings</h3>
+    <button class="tool" type="button" id="set-close" aria-label="Close"><span data-icon="x"></span></button>
+  </header>
+  <div class="set-body">
+    <section class="set-group" aria-labelledby="set-look">
+      <p class="label" id="set-look">Look</p>
+      <div class="set-row">
+        <div><b>Theme</b><small>Dark is the main look. Daylight is for bright rooms.</small></div>
+        <div class="seg" id="theme-seg" role="group" aria-label="Theme"><button type="button" data-set-theme="dark" aria-pressed="true">Dark</button><button type="button" data-set-theme="light" aria-pressed="false">Daylight</button></div>
+      </div>
+      <div class="set-row">
+        <div><b>Accent colour</b><small>The one bright colour on the page.</small></div>
+        <div class="swatches" id="accent-row" role="group" aria-label="Accent colour">
+          <button class="swatch" type="button" data-accent-set="volt" aria-label="Volt green" aria-pressed="true"></button>
+          <button class="swatch" type="button" data-accent-set="ion" aria-label="Ion blue" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-accent-set="pink" aria-label="Hot pink" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-accent-set="violet" aria-label="Violet" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div class="set-row">
+        <div><b>Animations</b><small>Turn off if the page feels heavy on this device.</small></div>
+        <div class="seg" id="motion-seg" role="group" aria-label="Animations"><button type="button" data-set-motion="on" aria-pressed="true">On</button><button type="button" data-set-motion="off" aria-pressed="false">Off</button></div>
+      </div>
+      <div class="set-row" id="gl-row">
+        <div><b>3D landscape</b><small>Off shows the flat map instead.</small></div>
+        <div class="seg" id="gl-seg" role="group" aria-label="3D landscape"><button type="button" data-set-gl="on" aria-pressed="true">On</button><button type="button" data-set-gl="off" aria-pressed="false">Off</button></div>
+      </div>
+      <div class="set-row">
+        <div><b>Sound</b><small>Small sounds when you tick a topic or log a day.</small></div>
+        <div class="seg" id="sound-seg" role="group" aria-label="Sound"><button type="button" data-set-sound="on" aria-pressed="false">On</button><button type="button" data-set-sound="off" aria-pressed="true">Off</button></div>
+      </div>
+      <div class="set-row" id="alerts-row" hidden>
+        <div><b>Break notice</b><small id="alerts-note">A notice when 50 minutes of a session are done and you are on another screen.</small></div>
+        <div class="seg" id="alerts-seg" role="group" aria-label="Break notice"><button type="button" data-set-alerts="on" aria-pressed="false">On</button><button type="button" data-set-alerts="off" aria-pressed="true">Off</button></div>
+      </div>
+    </section>
+    <section class="set-group" aria-labelledby="set-ai">
+      <p class="label" id="set-ai">AI helper</p>
+      <div id="ai-settings"><p class="set-note">The AI helper is not loaded on this page.</p></div>
+    </section>
+    <section class="set-group" aria-labelledby="set-data">
+      <p class="label" id="set-data">Your data</p>
+      <p class="set-note" id="data-where"></p>
+      <div class="set-actions">
+        <button class="btn small" id="data-copy" type="button"><span data-icon="copy" data-size="16"></span>Copy my data</button>
+        <button class="btn small" id="data-download" type="button" hidden><span data-icon="download" data-size="16"></span>Save as a file</button>
+        <button class="btn small" id="data-import-open" type="button"><span data-icon="upload" data-size="16"></span>Bring data in</button>
+      </div>
+      <div class="set-data" id="data-import-box" hidden>
+        <label class="label" for="data-text">Paste the copied data here</label>
+        <textarea id="data-text" spellcheck="false" autocomplete="off" placeholder='{"app":"ml-journey", ...}'></textarea>
+        <p class="dlg-error" id="data-error" role="alert" hidden></p>
+        <div class="dlg-confirm" id="data-confirm" hidden>
+          <p id="data-confirm-text"></p>
+          <button class="btn small primary" id="data-import-yes" type="button">Yes, load it</button>
+          <button class="btn small" id="data-import-no" type="button">Cancel</button>
+        </div>
+        <div class="set-actions"><button class="btn small" id="data-import" type="button">Check this data</button></div>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div class="tip" id="tip" role="tooltip" hidden></div>
+<div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+<canvas class="fx" id="fx" aria-hidden="true"></canvas>
+
+<script src="js/host.js"></script>
+<script src="js/data.js"></script>
+<script src="js/util.js"></script>
+<script src="js/model.js"></script>
+<script src="js/store.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/terrain.js"></script>
+<script src="js/map.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/curve.js"></script>
+<script src="js/panel.js"></script>
+<script src="js/sections.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/deck.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/ai-ui.js"></script>
+<script src="js/app.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/pwa.js"></script>
+</body>
+</html>
