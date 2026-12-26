@@ -225,6 +225,8 @@
     const host = U.$('#ai-settings');
     if (J.aiui && typeof J.aiui.settings === 'function') { try { J.aiui.settings(host); } catch (e) { console.error(e); } }
   }
+  /* the theme and the accent change inside a page transition, a moment after the press: the page calls this when they have changed */
+  deck.syncSettings = function () { if (dlg && dlg.open) paintSettings(); };
   deck.openSettings = function () {
     if (!dlg) return;
     paintSettings();
@@ -312,14 +314,14 @@
     U.$('#theme-seg').addEventListener('click', function (e) {
       const b = e.target.closest('button[data-set-theme]');
       if (!b || b.getAttribute('aria-pressed') === 'true') return;
+      press('#theme-seg', 'data-set-theme', b.dataset.setTheme);      // the switch answers at once; the page follows with its transition
       J.app.setTheme(b.dataset.setTheme, b);
-      paintSettings();
     });
     U.$('#accent-row').addEventListener('click', function (e) {
       const b = e.target.closest('button[data-accent-set]');
       if (!b) return;
+      press('#accent-row', 'data-accent-set', b.dataset.accentSet);
       J.app.setAccent(b.dataset.accentSet);
-      paintSettings();
       J.fx.sound('soft');
     });
     U.$('#gl-seg').addEventListener('click', function (e) {

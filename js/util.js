@@ -119,7 +119,8 @@
     upload: [['path', { d: 'M12 16V5M7.5 9L12 4.5 16.5 9M5 20h14' }]],
     bolt: [['path', { d: 'M13 2.5L5 13.5h6l-1 8 8-11h-6l1-8z' }]],
     chat: [['path', { d: 'M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-5l-4.5 4v-4H7a2.5 2.5 0 0 1-2.5-2.5v-7z' }]],
-    home: [['path', { d: 'M4 11l8-7 8 7M6.5 9.5V20h11V9.5' }]]
+    home: [['path', { d: 'M4 11l8-7 8 7M6.5 9.5V20h11V9.5' }]],
+    book: [['path', { d: 'M5 18.5v-13a2 2 0 0 1 2-2h12v13H7a2 2 0 0 0 0 4h12M9 7.5h6' }]]
   };
   U.icon = function (name, size) {
     const sz = size || 20;

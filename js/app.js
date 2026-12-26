@@ -31,6 +31,7 @@
     part('rhythm', () => J.rhythm.render(model));
     part('cards', () => J.cards.update(model));
     part('more', () => J.more.render(model));
+    part('shelf', () => J.shelf.render(model));
   }
   function schedule() { if (!queued) { queued = true; setTimeout(render, 0); } }
 
@@ -136,6 +137,7 @@
     if (J.path) J.path.refreshTheme();
     const meta = U.$('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#07080a');
+    if (J.deck && J.deck.syncSettings) J.deck.syncSettings();       // the look changes a moment after the press (inside a transition): the switches in Settings follow it
   }
   app.setTheme = function (next, origin) { if (next === 'light' || next === 'dark') setTheme(next, origin); };
   /* the accent colour: volt (the default), ion, pink or violet */
@@ -184,7 +186,7 @@
       const out = [
         { kind: 'Go to', text: 'Today', run: () => go('today') }, { kind: 'Go to', text: 'The path', run: () => go('map') },
         { kind: 'Go to', text: 'The plan', run: () => go('plan') }, { kind: 'Go to', text: 'Rhythm and study log', run: () => go('rhythm') },
-        { kind: 'Go to', text: 'Cards', run: () => go('cards') }, { kind: 'Go to', text: 'Badges, later skills, rules', run: () => go('more') },
+        { kind: 'Go to', text: 'Cards', run: () => go('cards') }, { kind: 'Go to', text: 'Badges, books, later skills, rules', run: () => go('more') },
         { kind: 'Do', text: 'Log a study day', run: () => J.log.open(U.today()) },
         { kind: 'Do', text: 'Switch light and dark theme', run: () => U.$('#btn-theme').click() },
         { kind: 'Do', text: 'Turn sound on or off', run: () => U.$('#btn-sound').click() },
@@ -201,6 +203,7 @@
         });
       });
       D.decks.forEach(d => out.push({ kind: 'Cards', text: d.name + ' deck', run: () => app.openDeck(d.id) }));
+      Object.keys(J.bookList || {}).forEach(function (id) { const b = J.bookList[id]; out.push({ kind: 'Book', text: b.title + ': ' + b.kicker.toLowerCase(), run: () => J.shelf.open(id) }); });
       return out;
     }
     function go(id) { U.$('#' + id).scrollIntoView({ block: id === 'curve' ? 'center' : 'start', behavior: U.reduced() ? 'auto' : 'smooth' }); }

@@ -15,7 +15,7 @@
     # A personal dashboard does not need to be in search results. Delete this line if you want it listed.
     X-Robots-Tag = "noindex"
 
-# Always ask the server for the newest page, scripts and styles (they are small).
+# Always ask the server for the newest page, scripts, styles and books (a file that has not changed is not sent again).
 [[headers]]
   for = "/*.html"
   [headers.values]
@@ -30,6 +30,10 @@
     Cache-Control = "no-cache"
 [[headers]]
   for = "/css/*"
+  [headers.values]
+    Cache-Control = "no-cache"
+[[headers]]
+  for = "/books/*"
   [headers.values]
     Cache-Control = "no-cache"
 [[headers]]

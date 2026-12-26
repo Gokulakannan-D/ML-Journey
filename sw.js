@@ -2,7 +2,8 @@
 
    Rule: the network wins. Every file is fetched fresh when you are online, and the copy is kept.
    Offline (or when the network is slow) the last kept copy is used. So a new deploy shows up on
-   the next load, with no version number to bump and no stale files. */
+   the next load, with no version number to bump and no stale files.
+   js/pwa.js puts the skill books into the same store (CACHE), so a book opens with no connection. */
 const CACHE = 'ml-journey-v1';
 const FONT_CACHE = 'ml-journey-fonts-v1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg'];
@@ -26,13 +27,22 @@ function keep(cacheName, request, response) {
   return response;
 }
 
+/* Is a page being opened? A file that is being downloaded (the PDF of a skill book) also arrives as a navigation.
+   It is not a page, so it must never be answered with the app's page. */
+function isPage(request) {
+  if (request.mode !== 'navigate') return false;
+  const path = new URL(request.url).pathname;
+  return !/\.[a-z0-9]+$/i.test(path) || /\.html?$/i.test(path);
+}
+
 /* fresh from the network; the kept copy if that fails or takes too long */
 function networkFirst(request) {
+  const page = isPage(request);
   return new Promise(function (resolve, reject) {
     let done = false;
     const fromCache = function () {
-      return caches.match(request, { ignoreSearch: request.mode === 'navigate' }).then(function (hit) {
-        return hit || (request.mode === 'navigate' ? caches.match('index.html') : undefined);
+      return caches.match(request, { ignoreSearch: page }).then(function (hit) {
+        return hit || (page ? caches.match('index.html') : undefined);
       });
     };
     const timer = setTimeout(function () {

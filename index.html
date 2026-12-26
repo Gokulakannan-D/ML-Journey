@@ -27,6 +27,7 @@
 <link rel="stylesheet" href="css/sections.css">
 <link rel="stylesheet" href="css/motion.css">
 <link rel="stylesheet" href="css/ai.css">
+<link rel="stylesheet" href="css/book.css">
 </head>
 <body>
 <a class="skip" href="#today">Skip to today</a>
@@ -377,12 +378,23 @@
     <div class="wrap">
       <header class="sec-head">
         <p class="eyebrow"><b>06</b>More</p>
-        <h2 id="more-h">Badges, later skills, and how we study.</h2>
+        <h2 id="more-h">Badges, books, later skills, and how we study.</h2>
       </header>
       <div class="more-grid">
         <div class="more-block badges-block">
           <h3>Badges</h3>
           <ul class="badges" id="badges"></ul>
+        </div>
+        <div class="more-block books-block">
+          <div class="books-head">
+            <h3>Skill books</h3>
+            <p class="books-sub" id="books-sub">Each finished skill adds one.</p>
+            <div class="shelf-nav">
+              <button class="tool" type="button" id="shelf-prev" aria-label="Earlier books"><span data-icon="left"></span></button>
+              <button class="tool" type="button" id="shelf-next" aria-label="Later books"><span data-icon="right"></span></button>
+            </div>
+          </div>
+          <ul class="shelf" id="shelf" aria-label="Skill books"></ul>
         </div>
         <div class="more-block rules-block card">
           <h3>How we study</h3>
@@ -587,6 +599,9 @@
 <script src="js/sections.js"></script>
 <script src="js/cards.js"></script>
 <script src="js/deck.js"></script>
+<script src="books/index.js"></script>
+<script src="js/book.js"></script>
+<script src="js/shelf.js"></script>
 <script src="js/ai.js"></script>
 <script src="js/ai-ui.js"></script>
 <script src="js/app.js"></script>
