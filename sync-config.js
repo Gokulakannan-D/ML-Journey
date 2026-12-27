@@ -4,6 +4,6 @@
    Who may change the data is decided by the database rules in Firebase, not by this file.
    While both are empty, the site works as before: progress stays in each browser. */
 window.MLJ_SYNC = {
-  apiKey: '',
-  projectId: ''
+  apiKey: 'AIzaSyB-ZQw4XHWj7zN8e5_DI4aKjYkwISq8PxI',
+  projectId: 'ml-joutnry'
 };
