@@ -73,6 +73,15 @@
     const m = J.store.meta, el = U.$('#sync'), note = U.$('#notice');
     let text = 'Saved', cls = 'ok', msg = '';
     if (m.mode === 'local') { text = m.fileAt ? 'As of ' + U.fmt(U.iso(new Date(m.fileAt)), 'short') : 'On this device'; cls = 'local'; }
+    else if (m.mode === 'remote') {
+      const own = J.store.canWrite();
+      if (!own) { text = 'View only'; cls = 'view'; }
+      else if (m.offline && m.pending > 0) { text = 'Saved here'; cls = 'busy'; msg = 'No internet. Your changes are kept on this device and are sent when you are back online.'; }
+      else if (m.pending > 0) { text = 'Saving'; cls = 'busy'; }
+      else if (m.error) { text = 'Not connected'; cls = 'bad'; msg = 'The shared copy cannot be reached right now. You are seeing the last copy this device saw.'; }
+      else { text = 'Synced'; cls = 'ok'; }
+      if (!own && m.error) { text = 'Offline copy'; cls = 'bad'; }
+    }
     else if (m.error) { text = 'Not connected'; cls = 'bad'; msg = 'Saved progress cannot be reached right now. You can look around, but changes will not save.'; }
     else if (!m.ready) { text = m.slow ? 'Still loading' : 'Loading'; cls = 'busy'; if (m.slow) msg = 'Your saved progress is taking a while to load. What you see may be out of date.'; }
     else if (m.owner === false || m.refused) { text = 'View only'; cls = 'view'; msg = 'You are looking at this page. Only its owner can change it.'; }
@@ -82,6 +91,8 @@
     note.hidden = !msg;
     document.body.classList.toggle('is-loading', m.mode === 'cloud' && !m.ready && !m.stale && !m.error);
     document.body.classList.toggle('read-only', !J.store.canWrite());
+    /* a viewer of the shared copy sees the dashboard only: no check-in, log, tick or plan buttons */
+    document.documentElement.classList.toggle('vo-view', (m.mode === 'remote' || (m.mode === 'cloud' && m.ready)) && !J.store.canWrite());
   }
   app.loading = () => document.body.classList.contains('is-loading');
 
@@ -187,6 +198,7 @@
         { kind: 'Go to', text: 'Today', run: () => go('today') }, { kind: 'Go to', text: 'The path', run: () => go('map') },
         { kind: 'Go to', text: 'The plan', run: () => go('plan') }, { kind: 'Go to', text: 'Rhythm and study log', run: () => go('rhythm') },
         { kind: 'Go to', text: 'Cards', run: () => go('cards') }, { kind: 'Go to', text: 'Badges, books, later skills, rules', run: () => go('more') },
+        { kind: 'Do', text: 'Check in now', run: () => J.checkin.press() },
         { kind: 'Do', text: 'Log a study day', run: () => J.log.open(U.today()) },
         { kind: 'Do', text: 'Switch light and dark theme', run: () => U.$('#btn-theme').click() },
         { kind: 'Do', text: 'Turn sound on or off', run: () => U.$('#btn-sound').click() },
@@ -260,6 +272,7 @@
         const k = e.key.toLowerCase();
         if (e.key === '/') { e.preventDefault(); open(); }
         else if (k === 'l') { e.preventDefault(); J.log.open(U.today()); }
+        else if (k === 'c') { e.preventDefault(); J.checkin.press(); }
         else if (k === 's') { e.preventDefault(); J.deck.toggleTimer(); }
         else if (k === 'd') { e.preventDefault(); U.$('#btn-theme').click(); }
       });

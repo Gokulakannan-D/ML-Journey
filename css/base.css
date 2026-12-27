@@ -172,15 +172,15 @@ h3 { font-weight: 700; font-stretch: 108%; font-size: 19px; line-height: 1.15; l
 .meter.thin { height: 4px; }
 
 /* form fields */
-input[type="text"], input[type="password"], input[type="url"], input[type="date"], select, textarea {
+input[type="text"], input[type="password"], input[type="url"], input[type="date"], input[type="time"], input[type="email"], select, textarea {
   width: 100%; padding: 11px 12px; min-height: 46px;
   background: var(--well); border: 1px solid var(--hair-2); border-radius: 12px;
   transition: border-color .15s ease, box-shadow .2s ease, background .2s ease;
 }
 select { background-color: var(--panel-2); }
 textarea { resize: vertical; line-height: 1.5; min-height: 96px; }
-input[type="text"]:hover, input[type="password"]:hover, input[type="url"]:hover, input[type="date"]:hover, select:hover, textarea:hover { border-color: var(--edge); }
-input[type="text"]:focus-visible, input[type="password"]:focus-visible, input[type="url"]:focus-visible, input[type="date"]:focus-visible, select:focus-visible, textarea:focus-visible {
+input[type="text"]:hover, input[type="password"]:hover, input[type="url"]:hover, input[type="date"]:hover, input[type="time"]:hover, input[type="email"]:hover, select:hover, textarea:hover { border-color: var(--edge); }
+input[type="text"]:focus-visible, input[type="password"]:focus-visible, input[type="url"]:focus-visible, input[type="date"]:focus-visible, input[type="time"]:focus-visible, input[type="email"]:focus-visible, select:focus-visible, textarea:focus-visible {
   outline: 0; border-color: var(--focus); box-shadow: 0 0 0 4px color-mix(in srgb, var(--focus) 22%, transparent);
 }
 input::placeholder, textarea::placeholder { color: var(--text-3); opacity: .85; }
@@ -421,3 +421,15 @@ html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="
 html[data-motion="off"] .focus-screen::after { animation: none; }
 html[data-motion="off"] .fs-hand, html[data-motion="off"] .fs-arc { transition: none; }
 @media (max-height: 560px) { .fs-rules { display: none; } .fs-clock { width: min(52vmin, 300px); } }
+
+/* owner sign-in in Settings (sy-) */
+.sy-form { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+.sy-form .dlg-error, .sy-form .set-actions { grid-column: 1 / -1; }
+.sy-who { display: flex; align-items: center; gap: 9px; margin: 0; font-weight: 650; font-size: 14px; }
+.sy-who .sy-dot { background: var(--good); box-shadow: none; }
+@media (max-width: 560px) { .sy-form { grid-template-columns: 1fr; } }
+
+/* a viewer of the shared copy: the dashboard only (vo-) */
+html.vo-view #btn-checkin, html.vo-view #btn-log, html.vo-view #btn-tick-task, html.vo-view #tm-session-cell .tm-act,
+html.vo-view #form-tomorrow, html.vo-view #btn-add-day, html.vo-view .log-item .tool, html.vo-view .dp-row .tool,
+html.vo-view #p-cap-cell, html.vo-view #p-start-cell, html.vo-view #rec-chip, html.vo-view #data-import-open { display: none !important; }

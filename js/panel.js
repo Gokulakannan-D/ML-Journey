@@ -73,7 +73,7 @@
     const capCell = U.$('#p-cap-cell'), startCell = U.$('#p-start-cell');
     const showCap = s.track !== 'side' && !s.complete;
     capCell.hidden = !showCap;
-    startCell.hidden = !(showCap && s.state === 'now');
+    startCell.hidden = !(showCap && s.state === 'now') || !!s.fixedStart;      // a start fixed in the plan cannot be moved here
     if (showCap) {
       const range = U.$('#cap-range');
       if (document.activeElement !== range || !range.dataset.live) {

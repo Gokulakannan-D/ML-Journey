@@ -121,6 +121,7 @@
     startAt = Date.now();
     saveStart(startAt);
     breakRung = 0;
+    if (J.checkin) J.checkin.mark(true);                   // starting a session also checks you in (once a day)
     run();
     J.fx.sound('good');
     openFocus();
@@ -215,11 +216,66 @@
         : ts === 'quiet' ? 'No tilt data reaches the page here. It works in the installed app and in a normal browser tab.'
         : 'Tilt the phone and the land behind the words moves a little.';
     }
-    U.$('#data-where').textContent = J.store.meta.mode === 'local' && J.store.meta.fileAt
+    paintSync();
+    U.$('#data-where').textContent = J.store.meta.mode === 'remote'
+      ? 'Your progress lives in one shared copy online, so the phone and the laptop show the same. You can still copy it out as a backup.'
+      : J.store.meta.mode === 'local' && J.store.meta.fileAt
       ? 'This device follows the shared progress file from ' + U.fmt(U.iso(new Date(J.store.meta.fileAt)), 'short') + '. What you change here after that date stays on this device. Save a new file to share it.'
       : J.store.meta.mode === 'local'
       ? 'Your progress is saved in this browser only. Copy it out to keep a backup, or to move it to another device.'
       : 'Your progress is saved in your account and follows you to any device where you sign in. You can still copy it out as a backup.';
+  }
+  /* ---------- owner sign-in for the shared website copy (js/sync.js) ---------- */
+  function paintSync() {
+    const S = J.sync, on = !!(S && S.on && J.store.meta.mode === 'remote');
+    U.$('#sy-group').hidden = !on;
+    if (!on) return;
+    const u = S.user();
+    U.$('#sy-form').hidden = !!u;
+    U.$('#sy-on').hidden = !u;
+    if (u) {
+      U.$('#sy-who').textContent = J.store.meta.refused ? 'Signed in, but this account may not change the shared copy.' : 'Signed in as the owner. Changes go to the shared copy.';
+      U.$('#sy-up').hidden = !J.store.oldLocal() || J.store.meta.refused;
+    } else U.$('#sy-up-confirm').hidden = true;
+  }
+  function initSync() {
+    if (!J.sync || !J.sync.on) return;
+    const form = U.$('#sy-form'), err = U.$('#sy-error'), btn = U.$('#sy-in');
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      const email = U.$('#sy-email').value, pass = U.$('#sy-pass');
+      if (!email.trim() || !pass.value) { err.textContent = 'Type your email and password.'; err.hidden = false; return; }
+      err.hidden = true;
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      J.sync.signIn(email, pass.value).then(function () {
+        pass.value = '';
+        J.fx.toast('Signed in. Your changes now go to the shared copy.', 'win');
+        J.fx.sound('good');
+        J.store.refresh();
+        paintSync();
+      }, function (x) { err.textContent = (x && x.say) || 'Sign-in did not work.'; err.hidden = false; })
+        .finally(function () { btn.disabled = false; btn.textContent = 'Sign in'; });
+    });
+    U.$('#sy-out').addEventListener('click', function () { J.sync.signOut(); J.fx.toast('Signed out. This device can only look now.'); paintSync(); });
+    U.$('#sy-up').addEventListener('click', function () {
+      const r = J.store.readBackup(J.store.oldLocal() || '');
+      if (!r.ok) { J.fx.toast(r.why, 'bad'); return; }
+      U.$('#sy-up-text').textContent = 'Send ' + U.plural(r.counts.ticks, 'ticked topic') + ', ' + U.plural(r.counts.days, 'day') + ', ' + U.plural(r.counts.cards, 'card') + ' and ' + U.plural(r.counts.caps, 'plan change') + ' from this device? The same items in the shared copy are replaced; the rest stays.';
+      U.$('#sy-up-confirm').hidden = false;
+    });
+    U.$('#sy-up-no').addEventListener('click', function () { U.$('#sy-up-confirm').hidden = true; });
+    U.$('#sy-up-yes').addEventListener('click', function () {
+      const r = J.store.readBackup(J.store.oldLocal() || '');
+      U.$('#sy-up-confirm').hidden = true;
+      if (!r.ok) return;
+      J.store.loadBackup(r.docs).then(function (res) {
+        if (res.failed) J.fx.toast(res.failed + ' of ' + res.total + ' items were not sent.', 'bad');
+        else { J.fx.toast('Sent ' + U.plural(res.total, 'item') + ' to the shared copy.', 'win'); try { localStorage.setItem('mlj:local:sent', new Date().toISOString()); } catch (e) { /* fine */ } }
+      });
+    });
+    J.sync.onChange(paintSync);
+    J.store.on(function (what) { if (what === 'meta' && dlg && dlg.open) paintSync(); });
   }
   function paintAI() {
     const host = U.$('#ai-settings');
@@ -307,6 +363,7 @@
 
     /* settings */
     dlg = U.$('#dlg-settings');
+    initSync();
     U.$('#btn-settings').addEventListener('click', deck.openSettings);
     U.$('#btn-settings-2').addEventListener('click', deck.openSettings);
     U.$('#set-close').addEventListener('click', function () { dlg.close(); });

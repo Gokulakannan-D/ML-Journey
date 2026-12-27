@@ -106,7 +106,9 @@
               <p class="label" id="ticket-label">Today's one task</p>
               <p class="ticket-task" id="ticket-task"></p>
               <p class="ticket-meta" id="ticket-meta"></p>
+              <ul class="tk-next" id="ticket-next" aria-label="Topics in your day plan" hidden></ul>
               <div class="ticket-actions">
+                <button class="btn ck-in" id="btn-checkin" type="button"><span class="ck-dot" aria-hidden="true"></span><span id="ck-in-text">Check in</span></button>
                 <button class="btn primary" id="btn-log" type="button">I studied today</button>
                 <button class="btn" id="btn-tick-task" type="button">Tick this topic</button>
               </div>
@@ -272,6 +274,19 @@
           </table>
         </div>
       </div>
+
+      <div class="dp card" id="dayplan">
+        <header class="dp-head">
+          <div>
+            <p class="label">Day by day</p>
+            <h3 id="dp-h">Your day plan</h3>
+            <p class="dp-sub" id="dp-sub"></p>
+          </div>
+          <div class="field"><label class="label" for="dp-skill">Skill</label><select id="dp-skill"></select></div>
+        </header>
+        <ol class="dp-list" id="dp-list"></ol>
+        <button class="link-btn" id="dp-more" type="button" hidden></button>
+      </div>
     </div>
   </section>
 
@@ -421,7 +436,7 @@
             <li>Move a time cap in a step and the whole plan moves with it.</li>
             <li id="howto-save">Everything you do here is saved for you.</li>
             <li>Press <kbd>Ctrl K</kbd> or <kbd>/</kbd> to search any skill or topic.</li>
-            <li>Quick keys: <kbd>L</kbd> logs today, <kbd>S</kbd> starts or stops a study session, <kbd>D</kbd> switches dark and light.</li>
+            <li>Quick keys: <kbd>C</kbd> checks in, <kbd>L</kbd> logs today, <kbd>S</kbd> starts or stops a study session, <kbd>D</kbd> switches dark and light.</li>
           </ul>
           <button class="btn small" id="btn-settings-2" type="button"><span data-icon="gear" data-size="16"></span>Settings: look, AI, your data</button>
         </div>
@@ -476,34 +491,50 @@
 </dialog>
 
 <!-- log a study day -->
-<dialog class="dlg" id="dlg-log" aria-labelledby="log-h">
-  <form id="form-log" novalidate>
-    <header class="dlg-head">
+<dialog class="dlg ck-sheet" id="dlg-log" aria-labelledby="log-h">
+  <form id="form-log" class="ck-form" novalidate>
+    <header class="dlg-head ck-top">
       <h3 id="log-h">Log a study day</h3>
       <button class="tool" type="button" id="log-close" aria-label="Close"><span data-icon="x"></span></button>
     </header>
-    <div class="dlg-fields three">
-      <div class="field"><label class="label" for="log-date">Day</label><input type="date" id="log-date" required></div>
-      <div class="field"><label class="label" for="log-skill">Skill</label><select id="log-skill"></select></div>
-      <div class="field"><label class="label" for="log-mins">Minutes <i>optional</i></label><input type="text" id="log-mins" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="e.g. 120"></div>
+    <div class="ck-scroll" id="log-scroll">
+      <div class="ck-row2">
+        <div class="field"><label class="label" for="log-date">Day</label><input type="date" id="log-date" required></div>
+        <div class="field"><label class="label" for="log-skill">Skill</label><select id="log-skill"></select></div>
+      </div>
+      <div class="ck-times">
+        <div class="field"><label class="label" for="log-in">Check in</label><input type="time" id="log-in" step="60"></div>
+        <div class="field"><label class="label" for="log-out">Check out</label><input type="time" id="log-out" step="60"></div>
+        <div class="field ck-mins"><label class="label" for="log-mins">Min <i id="log-mins-hint">optional</i></label><input type="text" id="log-mins" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="120"></div>
+        <p class="ck-span" id="log-span" aria-live="polite"></p>
+      </div>
+      <div class="ck-pick" id="log-pick">
+        <div class="field" id="log-chapter-field"><label class="label" for="log-chapter">Chapter</label><select id="log-chapter"></select></div>
+        <fieldset class="ck-topics">
+          <legend class="label" id="log-topics-h">Topics you did <i>pick a few</i></legend>
+          <div class="ck-groups" id="log-topics"></div>
+        </fieldset>
+      </div>
+      <div class="field">
+        <label class="label" for="log-note">What did you do? <i>fills itself</i></label>
+        <textarea id="log-note" rows="3" maxlength="600" placeholder="e.g. Python: functions and 3 practice tasks"></textarea>
+        <p class="interim" id="log-interim" aria-live="off"></p>
+      </div>
     </div>
-    <div class="field">
-      <label class="label" for="log-note">What did you do? <i>one line is enough</i></label>
-      <textarea id="log-note" rows="3" maxlength="400" placeholder="e.g. Python: functions and 3 practice tasks"></textarea>
-      <p class="interim" id="log-interim" aria-live="off"></p>
-    </div>
-    <p class="dlg-error" id="log-error" role="alert" hidden></p>
-    <div class="dlg-actions">
-      <button class="btn small mic" id="log-mic" type="button" aria-pressed="false"><span data-icon="mic" data-size="16"></span>Speak</button>
-      <span class="grow"></span>
-      <button class="btn small ghost danger" id="log-remove" type="button" hidden><span data-icon="trash" data-size="16"></span>Remove</button>
-      <button class="btn small primary" id="log-save" type="submit">Save</button>
-    </div>
-    <div class="dlg-confirm" id="log-confirm" hidden>
-      <p id="log-confirm-text"></p>
-      <button class="btn small danger" id="log-remove-yes" type="button">Yes, remove</button>
-      <button class="btn small" id="log-remove-no" type="button">Keep it</button>
-    </div>
+    <footer class="ck-foot">
+      <p class="dlg-error" id="log-error" role="alert" hidden></p>
+      <div class="dlg-confirm" id="log-confirm" hidden>
+        <p id="log-confirm-text"></p>
+        <button class="btn small danger" id="log-remove-yes" type="button">Yes, remove</button>
+        <button class="btn small" id="log-remove-no" type="button">Keep it</button>
+      </div>
+      <div class="dlg-actions">
+        <button class="btn small mic" id="log-mic" type="button" aria-pressed="false"><span data-icon="mic" data-size="16"></span>Speak</button>
+        <button class="btn small ghost danger" id="log-remove" type="button" hidden><span data-icon="trash" data-size="16"></span>Remove</button>
+        <p class="ck-sum" id="log-sum" aria-live="polite"></p>
+        <button class="btn small primary" id="log-save" type="submit">Save</button>
+      </div>
+    </footer>
   </form>
 </dialog>
 
@@ -565,6 +596,28 @@
       <p class="label" id="set-ai">AI helper</p>
       <div id="ai-settings"><p class="set-note">The AI helper is not loaded on this page.</p></div>
     </section>
+    <section class="set-group" id="sy-group" aria-labelledby="set-sync" hidden>
+      <p class="label" id="set-sync">Owner sign-in</p>
+      <p class="set-note" id="sy-note">Everyone with the link sees your progress. Only you, signed in, can check in, log or tick. Phone and laptop share one copy.</p>
+      <form class="sy-form" id="sy-form" novalidate>
+        <div class="field"><label class="label" for="sy-email">Email</label><input type="email" id="sy-email" autocomplete="username" spellcheck="false" maxlength="120"></div>
+        <div class="field"><label class="label" for="sy-pass">Password</label><input type="password" id="sy-pass" autocomplete="current-password" maxlength="120"></div>
+        <p class="dlg-error" id="sy-error" role="alert" hidden></p>
+        <div class="set-actions"><button class="btn small primary" type="submit" id="sy-in">Sign in</button></div>
+      </form>
+      <div class="sy-on" id="sy-on" hidden>
+        <p class="sy-who"><span class="ck-dot sy-dot" aria-hidden="true"></span><span id="sy-who"></span></p>
+        <div class="set-actions">
+          <button class="btn small" type="button" id="sy-up" hidden><span data-icon="upload" data-size="16"></span>Send this device's old progress up</button>
+          <button class="btn small ghost" type="button" id="sy-out">Sign out</button>
+        </div>
+        <div class="dlg-confirm" id="sy-up-confirm" hidden>
+          <p id="sy-up-text"></p>
+          <button class="btn small primary" id="sy-up-yes" type="button">Yes, send it</button>
+          <button class="btn small" id="sy-up-no" type="button">Cancel</button>
+        </div>
+      </div>
+    </section>
     <section class="set-group" aria-labelledby="set-data">
       <p class="label" id="set-data">Your data</p>
       <p class="set-note" id="data-where"></p>
@@ -597,6 +650,8 @@
 <script src="js/data.js" defer></script>
 <script src="js/util.js" defer></script>
 <script src="js/model.js" defer></script>
+<script src="sync-config.js" defer></script>
+<script src="js/sync.js" defer></script>
 <script src="js/store.js" defer></script>
 <script src="js/fx.js" defer></script>
 <script src="js/terrain.js" defer></script>

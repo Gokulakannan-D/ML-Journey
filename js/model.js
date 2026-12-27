@@ -67,7 +67,7 @@
     let cursor = D.start;
     main.forEach(s => {
       const ov = caps[s.id] || {};
-      const startOv = U.isISO(ov.start) ? ov.start : (s.fixedStart || null);
+      const startOv = s.fixedStart || (U.isISO(ov.start) ? ov.start : null);      // a start fixed in the plan wins over a saved one
       const first = firstActivity(s), cap = capOf(s);
       let row;
       if (s.complete) {

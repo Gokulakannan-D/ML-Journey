@@ -722,3 +722,126 @@
   .today-side, .tonight, .more-block.card, .weekbars-box { padding: 18px 16px; }
   .tiles.compact { padding: 4px 16px; }
 }
+
+/* ---------- check in (ck-) : the Today button and the study log's times, chapter and topic picks ---------- */
+.ck-in { gap: 9px; }
+.ck-dot { width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--accent-text); flex: none; }
+.ck-in.ck-is-in { border-color: color-mix(in srgb, var(--accent-2) 55%, transparent); }
+.ck-in.ck-is-in .ck-dot { background: var(--accent-2); box-shadow: 0 0 10px var(--glow-spark); animation: blink 1.6s ease-in-out infinite; }
+.ck-in.ck-is-out .ck-dot { background: var(--good); box-shadow: none; }
+.ck-times { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; }
+.ck-span { grid-column: 1 / -1; margin: 0; min-height: 1.2em; font: 600 12px/1.3 var(--font-mono); letter-spacing: .04em; color: var(--text-3); }
+.ck-span.ck-bad { color: var(--critical); }
+.ck-pick { display: grid; gap: 12px; }
+.ck-topics { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.ck-topics legend { padding: 0; margin-bottom: 8px; }
+.ck-groups { display: grid; gap: 10px; }
+.ck-group { display: grid; gap: 9px; padding: 11px 12px; border-radius: 14px; background: var(--well); border: 1px solid var(--hair); }
+.ck-group.ck-next { border-color: color-mix(in srgb, var(--accent-text) 40%, transparent); }
+.ck-day { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font: 600 11px/1.2 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-2); }
+.ck-day b { color: var(--text); }
+.ck-plan { color: var(--accent-text); letter-spacing: .06em; }
+.ck-all { margin-left: auto; padding: 6px 2px; background: none; border: 0; font: 650 12.5px/1 var(--font-body); letter-spacing: 0; text-transform: none; color: var(--accent-text); text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.ck-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.ck-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 7px 12px; border-radius: 99px; text-align: left;
+  font: 600 13px/1.25 var(--font-body); color: var(--text-2); background: var(--panel); border: 1px solid var(--hair-2);
+  transition: background .18s ease, color .18s ease, border-color .18s ease, transform .15s var(--out);
+}
+.ck-chip::before { content: ""; width: 14px; height: 14px; flex: none; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--hair-2); }
+.ck-chip:hover { border-color: var(--edge); color: var(--text); }
+.ck-chip:active { transform: scale(.97); }
+.ck-chip[aria-pressed="true"] { color: var(--accent-text); background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent-text) 45%, transparent); }
+.ck-chip[aria-pressed="true"]::before { background: var(--accent); box-shadow: inset 0 0 0 3px var(--panel); }
+.ck-chip:focus-visible, .ck-all:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.log-body p { white-space: pre-line; }
+
+/* ---------- today card (tk-) : the next day or two of the day plan ---------- */
+.tk-next { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.tk-next li { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 2px 10px; padding: 8px 11px; border-radius: 12px; background: var(--well); border: 1px solid var(--hair); }
+.tk-next b { grid-row: span 2; padding-top: 2px; font: 650 10.5px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.tk-next .tk-today b { color: var(--accent-text); }
+.tk-day { font-weight: 700; font-size: 13.5px; }
+.tk-topics { font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+
+/* ---------- day by day (dp-) : Plan section ---------- */
+.dp { margin-top: 20px; padding: 20px 22px; }
+.dp-head { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; }
+.dp-head h3 { margin: 4px 0 0; font: 750 20px/1.2 var(--font-display); font-stretch: 106%; letter-spacing: -.01em; }
+.dp-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--text-2); max-width: 62ch; }
+.dp-head .field { width: min(280px, 100%); }
+.dp-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 8px; }
+.dp-row { display: grid; grid-template-columns: 70px minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 12px 12px 12px 14px; border-radius: 14px; border: 1px solid var(--hair); }
+.dp-row.dp-plan { border-style: dashed; }
+.dp-row.dp-today, .dp-row.dp-next { border-color: color-mix(in srgb, var(--accent-text) 45%, transparent); background: var(--accent-soft); }
+.dp-date { display: grid; gap: 3px; }
+.dp-date b { font: 900 24px/1 var(--font-dot); }
+.dp-date span { font: 500 10px/1.3 var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.dp-body { display: grid; gap: 7px; justify-items: start; min-width: 0; }
+.dp-what { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; width: 100%; }
+.dp-what b { font-weight: 750; }
+.dp-what span { color: var(--text-2); font-size: 14px; }
+.dp-state { margin-left: auto; font: 600 10.5px/1.2 var(--font-mono); font-style: normal; letter-spacing: .1em; text-transform: uppercase; color: var(--text-3); }
+.dp-today .dp-state, .dp-next .dp-state { color: var(--accent-text); }
+.dp-done .dp-state { color: var(--good); }
+.dp-topics { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.dp-topics li { font-size: 12.5px; line-height: 1.3; padding: 4px 9px; border-radius: 99px; background: var(--well); border: 1px solid var(--hair); overflow-wrap: anywhere; }
+.dp-note { margin: 0; font-size: 13.5px; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+#dp-more { margin-top: 8px; }
+@media (max-width: 560px) {
+  .ck-times { gap: 6px 10px; }
+  .dp { padding: 16px 14px; }
+  .dp-row { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; padding: 10px; }
+  .dp-date b { font-size: 20px; }
+  .tk-next li { grid-template-columns: 1fr; }
+  .tk-next b { grid-row: auto; }
+}
+.ticket-logged { white-space: pre-line; }
+
+/* carried-over topics (unfinished on a logged day, first on the next one) */
+.dp-moved { margin: 0; font: 600 11px/1.3 var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-3); }
+.dp-moved.dp-has-left { color: color-mix(in srgb, var(--warning) 72%, var(--text)); }
+.dp-topics li.dp-carry { border-color: color-mix(in srgb, var(--warning) 55%, transparent); background: color-mix(in srgb, var(--warning) 10%, transparent); }
+.dp-topics li.dp-miss { color: var(--text-3); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--text-3) 70%, transparent); border-style: dashed; background: transparent; }
+.tk-carry { font-style: normal; font-weight: 650; color: color-mix(in srgb, var(--warning) 72%, var(--text)); }
+.ck-group.ck-carry { border-color: color-mix(in srgb, var(--warning) 50%, transparent); }
+.ck-group.ck-carry .ck-day b { color: color-mix(in srgb, var(--warning) 72%, var(--text)); }
+
+/* ---------- the study log as a sheet (ck-): title and Save always in view, only the middle scrolls ---------- */
+.dlg.ck-sheet { padding: 0; overflow: hidden; width: min(600px, 100% - 28px); max-height: min(90dvh, 820px); }
+.dlg .ck-form { display: flex; flex-direction: column; gap: 0; max-height: min(90dvh, 820px); }      /* same as the sheet, so the footer is never cut */
+.ck-top { flex: none; padding: 18px 22px 12px; border-bottom: 1px solid var(--hair); }
+.ck-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px 22px 20px; display: grid; gap: 16px; align-content: start; }
+.ck-foot { flex: none; display: grid; gap: 10px; padding: 12px 22px calc(14px + env(safe-area-inset-bottom)); border-top: 1px solid var(--hair); background: var(--panel); }
+.ck-foot .dlg-actions { flex-wrap: nowrap; }
+.ck-sum { flex: 1; min-width: 0; margin: 0; text-align: right; font: 600 11.5px/1.3 var(--font-mono); letter-spacing: .04em; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ck-row2 { display: grid; grid-template-columns: 1fr 1.2fr; gap: 12px; }
+.ck-times { grid-template-columns: 1fr 1fr .7fr; gap: 6px 10px; }
+.ck-scroll .label i:empty { display: none; }
+/* a day group folds away; today's plan and the carried topics stay open */
+.ck-fold { display: inline-flex; align-items: center; gap: 8px; padding: 4px 0; background: none; border: 0; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+.ck-fold b { color: var(--text); }
+.ck-fold .ck-count { color: var(--text-3); letter-spacing: .04em; }
+.ck-fold .ck-chev { width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform .2s var(--out); margin-right: 2px; }
+.ck-fold[aria-expanded="true"] .ck-chev { transform: rotate(45deg); }
+.ck-fold:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+.ck-group.ck-shut { gap: 0; padding-top: 8px; padding-bottom: 8px; }
+.ck-group.ck-shut .ck-chips, .ck-group.ck-shut .ck-all { display: none; }
+@media (max-width: 560px) {
+  .dlg.ck-sheet { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0; border-radius: 0; }
+  .dlg .ck-form { height: 100%; max-height: none; }
+  .ck-top { padding: calc(12px + env(safe-area-inset-top)) 16px 10px; }
+  .ck-scroll { padding: 14px 16px 18px; gap: 14px; }
+  .ck-foot { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
+  .ck-row2 { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ck-times { gap: 6px 8px; }
+  #dlg-log input[type="time"], #dlg-log input[type="date"], #dlg-log #log-mins, #dlg-log select { padding-left: 10px; padding-right: 6px; }
+  .ck-chip { min-height: 34px; padding: 6px 10px; font-size: 12.5px; }
+  .ck-group { padding: 10px; }
+  #dlg-log .ai-tidy-text span { display: none; }
+  .ck-day .ck-plan { display: none; }                 /* the green border already marks the planned day */
+  .ck-day { flex-wrap: nowrap; }
+  .ck-fold { min-width: 0; }
+  .ck-fold .ck-count { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ck-sum { font-size: 10.5px; }
+}

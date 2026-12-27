@@ -12,9 +12,59 @@ J.data = {
     { id: 'git', n: 1, name: 'Git + GitHub', short: 'Git', track: 'main', cap: 5, fixedStart: '2026-11-17',
       why: 'Save versions of code, work in a team, pull requests.',
       topics: ['Setup and identity', 'Save work on your laptop', 'Send to GitHub', 'Get work from GitHub', 'Branches', 'Team workflow', 'Undo safely', 'Advanced tools and Git in ML projects', 'Practice round and final test'] },
-    { id: 'python', n: 2, name: 'Python', short: 'Python', track: 'main', cap: 21, core: true,
-      why: 'Core language, OOP, files, venv, clean code, pytest.',
-      topics: ['Variables, types, if and loops', 'Functions', 'Lists, dicts, sets, tuples', 'Strings and files', 'Exceptions', 'Classes and OOP', 'Modules, venv and pip', 'Comprehensions, lambda, generators', 'Clean readable code', 'Basic pytest'] },
+    { id: 'python', n: 2, name: 'Python', short: 'Python', track: 'main', cap: 32, fixedStart: '2026-12-27', core: true,
+      why: 'Core language, OOP, files, venv, clean code, pytest. 32 study days, 6:00 to 9:30.',
+      /* one topic to tick per chapter; the day-by-day plan is in chapters below */
+      topics: ['Basics: variables, types, input, operators', 'If and loops', 'Strings', 'Lists and tuples', 'Dicts, sets and collections', 'Functions', 'Pythonic tools: comprehensions, lambda, zip', 'Errors and files', 'OOP: classes and objects', 'Advanced: generators, decorators, context managers', 'Real projects: modules, venv, logging, APIs', 'Clean code and pytest', 'Under the hood', 'Coding round, project and final test'],
+      /* chapter n matches topic n. d = study day number in the plan. */
+      chapters: [
+        { n: 1, name: 'Basics', days: [
+          { d: 1, topics: ['Setup: folder, VS Code, first file', 'print', 'Variables', 'Types: int, float, str, bool, None', 'type()', 'Comments'] },
+          { d: 2, topics: ['input()', 'Type conversion', 'Operators: + - * / // % **', 'Comparison', 'and, or, not', 'f-strings'] }] },
+        { n: 2, name: 'If and loops', days: [
+          { d: 3, topics: ['if / elif / else', 'Nested if', 'Truthy and falsy values'] },
+          { d: 4, topics: ['for', 'range', 'while', 'break', 'continue', 'Loop else'] }] },
+        { n: 3, name: 'Strings', days: [
+          { d: 5, topics: ['Index', 'Slicing', 'Strings cannot change', 'String methods: upper, strip, split, join, replace, find'] },
+          { d: 6, topics: ['Formatting', 'Escape characters', 'Looping over text', 'Classic problems: palindrome, vowels'] }] },
+        { n: 4, name: 'Lists', days: [
+          { d: 7, topics: ['Create, index, slice', 'append, extend, insert', 'remove, pop', 'sort vs sorted'] },
+          { d: 8, topics: ['Tuples', 'Unpacking', 'Mutable vs immutable', 'Shallow vs deep copy', 'Two names for one list'] }] },
+        { n: 5, name: 'Dicts and sets', days: [
+          { d: 9, topics: ['dict: get, items, update', 'Loop over a dict', 'Nested dict', 'set', 'Set operations'] },
+          { d: 10, topics: ['Counter', 'defaultdict', 'deque', 'Big-O basics: list vs set lookup'] }] },
+        { n: 6, name: 'Functions', days: [
+          { d: 11, topics: ['def', 'Parameters', 'return', 'Default values', '*args', '**kwargs'] },
+          { d: 12, topics: ['Scope (LEGB)', 'global / nonlocal', 'Mutable default trap', 'Recursion basics'] }] },
+        { n: 7, name: 'Pythonic tools', days: [
+          { d: 13, topics: ['List comprehensions', 'Dict and set comprehensions', 'lambda', 'Sort with key'] },
+          { d: 14, topics: ['map', 'filter', 'reduce', 'zip', 'enumerate', 'any / all'] }] },
+        { n: 8, name: 'Errors and files', days: [
+          { d: 15, topics: ['try / except', 'else / finally', 'raise', 'Own exception class'] },
+          { d: 16, topics: ['Files with with', 'CSV', 'JSON', 'pathlib'] }] },
+        { n: 9, name: 'OOP', days: [
+          { d: 17, topics: ['class and object', '__init__ and self', 'Attributes', 'Methods'] },
+          { d: 18, topics: ['Inheritance', 'super()', 'Overriding', 'Hiding data (encapsulation)'] },
+          { d: 19, topics: ['classmethod', 'staticmethod', 'property', 'Dunder methods: __str__, __repr__, __len__, __eq__'] },
+          { d: 20, topics: ['dataclass', 'Small Model class with fit() and predict()'] }] },
+        { n: 10, name: 'Advanced', days: [
+          { d: 21, topics: ['Iterators: iter, next', 'Generators', 'yield'] },
+          { d: 22, topics: ['Closures', 'Decorators'] },
+          { d: 23, topics: ['Context managers', 'lru_cache'] }] },
+        { n: 11, name: 'Real projects', days: [
+          { d: 24, topics: ['Modules and imports', 'if __name__ == "__main__"', 'venv', 'python -m pip', 'requirements.txt'] },
+          { d: 25, topics: ['logging', 'datetime', 'Environment variables'] },
+          { d: 26, topics: ['Calling an API (requests)', 'VS Code debugger'] }] },
+        { n: 12, name: 'Clean code', days: [
+          { d: 27, topics: ['PEP 8', 'Naming', 'Type hints', 'Docstrings'] },
+          { d: 28, topics: ['pytest: first tests', 'assert', 'Fixtures basics'] }] },
+        { n: 13, name: 'Under the hood', days: [
+          { d: 29, topics: ['Everything is an object', 'is vs ==', 'References', 'Garbage collection', 'GIL', 'Revision'] }] },
+        { n: 14, name: 'Coding round and final', days: [
+          { d: 30, topics: ['Mock interview: timed problems', 'Spoken answers'] },
+          { d: 31, topics: ['Small project: CLI app with classes, files, JSON, logging, tests'] },
+          { d: 32, topics: ['Final test', 'Push to GitHub', 'Python book'] }] }
+      ] },
     { id: 'sql', n: 3, name: 'SQL', short: 'SQL', track: 'main', cap: 7, core: true,
       why: 'Query data the way every ML team does.',
       topics: ['SELECT and WHERE', 'ORDER BY and LIMIT', 'GROUP BY and HAVING', 'JOINs', 'Subqueries and CTEs', 'Window functions'] },
